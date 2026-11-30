@@ -32,6 +32,11 @@ export function ListColumn({ state, list, boardId, filter, dnd, dispatch, openCa
   const cards = visibleCards(state, list.id, filter)
   const done = doneCards(state, list.id, filter)
   const [showDone, setShowDone] = useState(false)
+  const doneRef = useRef<HTMLDivElement>(null)
+  // Opening the done pile brings it into view within the list's own scroll.
+  useEffect(() => {
+    if (showDone) doneRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [showDone])
   const [menuOpen, setMenuOpen] = useState(false)
   const menuBtn = useRef<HTMLButtonElement>(null)
   const isTarget = drag?.kind === 'card' && dropTarget?.listId === list.id
@@ -140,34 +145,36 @@ export function ListColumn({ state, list, boardId, filter, dnd, dispatch, openCa
         {isTarget && cards.length > 0 && dropTarget.index >= cards.length && <Placeholder drag={drag} />}
         {/* Stays put while a card hovers, so the list doesn't shrink out from under the pointer. */}
         {!cards.length && <div className={'list-empty' + (isTarget ? ' active' : '')}>{isTarget ? '放開即可加入' : '拖曳卡片到這裡'}</div>}
+        {/* Inside the scrolling area, so opening it scrolls with the cards instead of spilling past the list. */}
+        {done.length > 0 && (
+          <div className="list-done" ref={doneRef}>
+            <button className="list-done-toggle" aria-expanded={showDone} onClick={() => setShowDone((v) => !v)}>
+              {showDone ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              <Check size={13} /> 已完成 {done.length} 張
+            </button>
+            {showDone && (
+              <div className="list-done-cards">
+                {done.map((card) => (
+                  <CardTile
+                    key={card.id}
+                    state={state}
+                    card={card}
+                    showProject={showProject}
+                    dragging={drag?.kind === 'card' && drag.id === card.id}
+                    compact
+                    onClick={() => openCard(card.id)}
+                    onComplete={() => dispatch({ type: 'updateCard', cardId: card.id, patch: { completed: false } })}
+                    onDragStart={(height) => setDrag({ kind: 'card', id: card.id, height })}
+                    onDragEnd={endDrag}
+                    onDragOver={() => {}}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <AddForm label="新增卡片" placeholder="輸入卡片標題…" onAdd={(title) => dispatch({ type: 'addCard', listId: list.id, title })} />
-      {done.length > 0 && (
-        <div className="list-done">
-          <button className="list-done-toggle" onClick={() => setShowDone((v) => !v)}>
-            {showDone ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            <Check size={13} /> 已完成 {done.length} 張
-          </button>
-          {showDone && (
-            <div className="list-done-cards">
-              {done.map((card) => (
-                <CardTile
-                  key={card.id}
-                  state={state}
-                  card={card}
-                  showProject={showProject}
-                  dragging={drag?.kind === 'card' && drag.id === card.id}
-                  onClick={() => openCard(card.id)}
-                  onComplete={() => dispatch({ type: 'updateCard', cardId: card.id, patch: { completed: false } })}
-                  onDragStart={(height) => setDrag({ kind: 'card', id: card.id, height })}
-                  onDragEnd={endDrag}
-                  onDragOver={() => {}}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   )
 }
@@ -285,9 +292,11 @@ interface TileProps {
   onDragStart: (height: number) => void
   onDragEnd: () => void
   onDragOver: (e: React.DragEvent<HTMLDivElement>) => void
+  /** One line: just the check and title (for the done pile). */
+  compact?: boolean
 }
 
-export function CardTile({ state, card, dragging, landed, showProject, onClick, onComplete, onDragStart, onDragEnd, onDragOver }: TileProps) {
+export function CardTile({ state, card, dragging, landed, showProject, compact, onClick, onComplete, onDragStart, onDragEnd, onDragOver }: TileProps) {
   const board = cardBoard(state, card)
   const labels = board.labels.filter((l) => card.labelIds.includes(l.id))
   const members = useMembersContext().all.filter((m) => card.memberIds.includes(m.id))
@@ -297,7 +306,7 @@ export function CardTile({ state, card, dragging, landed, showProject, onClick, 
   return (
     <div
       className={
-        'card-tile' + (dragging ? ' dragging' : '') + (landed ? ' landed' : '') + (card.completed ? ' completed' : '') + (card.cover ? ' has-color' : '')
+        'card-tile' + (dragging ? ' dragging' : '') + (landed ? ' landed' : '') + (card.completed ? ' completed' : '') + (card.cover ? ' has-color' : '') + (compact ? ' compact' : '')
       }
       style={card.cover ? coloredCardStyle(card.cover) : undefined}
       draggable
@@ -313,18 +322,18 @@ export function CardTile({ state, card, dragging, landed, showProject, onClick, 
       onDragEnd={onDragEnd}
       onDragOver={onDragOver}
     >
-      {project && (
+      {project && !compact && (
         <span className="project-chip">
           <span style={{ background: project.color }} />
           {homeList ? `${project.title} · ${homeList.title}` : project.title}
         </span>
       )}
-      {card.sourceId && (
+      {card.sourceId && !compact && (
         <span className="source-chip" title="從 Beamup 送來的待辦">
           <Sparkles size={11} /> Beamup
         </span>
       )}
-      {labels.length > 0 && (
+      {labels.length > 0 && !compact && (
         <div className="chips card-labels">
           {labels.map((l) => (
             <LabelChip key={l.id} label={l} />
@@ -347,28 +356,30 @@ export function CardTile({ state, card, dragging, landed, showProject, onClick, 
         )}
         {card.title}
       </div>
-      <div className="card-badges">
-        <DueBadge card={card} />
-        {card.description && (
-          <span className="badge" title="有描述">
-            <AlignLeft size={13} />
-          </span>
-        )}
-        {card.comments.length > 0 && (
-          <span className="badge">
-            <MessageSquare size={13} /> {card.comments.length}
-          </span>
-        )}
-        {card.checklist.length > 0 && (
-          <span className={done === card.checklist.length ? 'badge due done' : 'badge'}>
-            <SquareCheck size={13} /> {done}/{card.checklist.length}
-          </span>
-        )}
-        <span className="spacer" />
-        {members.map((m) => (
-          <Avatar key={m.id} member={m} size={22} />
-        ))}
-      </div>
+      {!compact && (
+        <div className="card-badges">
+          <DueBadge card={card} />
+          {card.description && (
+            <span className="badge" title="有描述">
+              <AlignLeft size={13} />
+            </span>
+          )}
+          {card.comments.length > 0 && (
+            <span className="badge">
+              <MessageSquare size={13} /> {card.comments.length}
+            </span>
+          )}
+          {card.checklist.length > 0 && (
+            <span className={done === card.checklist.length ? 'badge due done' : 'badge'}>
+              <SquareCheck size={13} /> {done}/{card.checklist.length}
+            </span>
+          )}
+          <span className="spacer" />
+          {members.map((m) => (
+            <Avatar key={m.id} member={m} size={22} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

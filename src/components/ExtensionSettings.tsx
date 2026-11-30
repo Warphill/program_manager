@@ -137,38 +137,68 @@ export function CompanyCalendarSettings({ state, dispatch, userId }: { state: Ap
       )}
       {status === 'ready' && key && (
         <>
-          {field('網址', target.url)}
-          {field('apikey', target.apikey)}
-          {field('連接碼', key)}
+          <p className="muted small">設定捷徑時要用到下面 4 樣東西，每一樣右邊都有複製鈕。建議在 iPhone 上打開這一頁，邊看邊設定。</p>
+          {field('① 網址', target.url)}
+          {field('② apikey', target.apikey)}
+          {field('③ Authorization', `Bearer ${target.apikey}`)}
+          {field('④ 連接碼', key)}
           <ConfirmButton className="btn small" confirmText="再按一次：舊的連接碼會失效" onConfirm={() => void create()}>
             <RefreshCw size={13} /> 換一組連接碼
           </ConfirmButton>
           {note && <p className="ok-text">{note}</p>}
-          <h4>在 iPhone 設定捷徑</h4>
+          <h4>在 iPhone 設定捷徑（只要做一次）</h4>
+          <p className="muted small">下面「」裡是動作名稱：在捷徑編輯畫面下方的搜尋欄打括號裡的關鍵字就找得到。iPhone 是英文介面的話，看後面的英文名稱。</p>
           <ol className="company-steps small">
             <li>
-              打開「捷徑」App → 右上角「＋」新增捷徑，名稱取「公司行事曆 → Mothership」。
+              打開「<b>捷徑</b>」App → 右上角「<b>＋</b>」新增捷徑 → 最上方把名稱改成「公司行事曆」。
             </li>
             <li>
-              加入「<b>尋找行事曆項目</b>」：加篩選條件「行事曆」是你公司 Exchange 的行事曆，再加「開始日期」「在接下來」「21 天」；排序依「開始日期」，不要勾限制數量。
+              搜尋「行事曆」，加入「<b>尋找行事曆項目</b>」（Find Calendar Events）：
+              <br />・按「加入篩選條件」，設成「<b>行事曆</b>」「是」→ 選你公司 Exchange 的那個行事曆。
+              <br />・再按「加入篩選條件」，設成「<b>開始日期</b>」「在接下來」「<b>21 天</b>」。
+              <br />・「限制」保持關閉。
             </li>
             <li>
-              加入「<b>重複每一個</b>」（對「行事曆項目」）。在重複裡面依序加：
-              <br />「<b>格式化日期</b>」：日期選「重複項目 › 開始日期」，日期格式選「ISO 8601」，打開「包含時間」。
-              <br />再一個「<b>格式化日期</b>」：日期選「重複項目 › 結束日期」，設定同上。
-              <br />「<b>字典</b>」：新增 5 個項目（左邊打英文鍵名）：<code>title</code>＝重複項目 › 標題、<code>start</code>＝第一個格式化日期、<code>end</code>＝第二個格式化日期、<code>allDay</code>＝重複項目 › 全天、<code>location</code>＝重複項目 › 位置。
+              搜尋「重複」，加入「<b>重複每一個</b>」（Repeat with Each）。它會自動接在上一步後面，中間有一塊空的地方，第 4～6 步都放在這塊空的地方裡面。
             </li>
             <li>
-              「結束重複」後面加「<b>取得 URL 的內容</b>」：URL 貼上上面的「網址」；方法選 <b>POST</b>；標頭加三個：<code>apikey</code>＝上面的 apikey、<code>Authorization</code>＝<code>Bearer </code>加一個空白再貼 apikey、<code>Content-Type</code>＝<code>application/json</code>；要求主體選 <b>JSON</b>，加兩個欄位：<code>p_key</code>（文字）＝上面的連接碼、<code>p_events</code>（陣列）＝「重複結果」。
+              搜尋「格式化」，加入「<b>格式化日期</b>」（Format Date），放進重複裡面：
+              <br />・點藍色的「日期」→ 選「<b>重複項目</b>」→ 再點一次它，選「<b>開始日期</b>」。
+              <br />・按「顯示更多」：「日期格式」選 <b>ISO 8601</b>，「包含時間」打開。
             </li>
             <li>
-              按播放鍵試跑一次，看到 <code>{'{"ok":true,"count":…}'}</code> 就成功了，回到 Mothership 的公司行事曆分頁按「重新讀取」。
+              再加一個「<b>格式化日期</b>」，設定跟第 4 步一樣，只有日期改選「重複項目 › <b>結束日期</b>」。
             </li>
             <li>
-              下方「<b>自動化</b>」→「＋」→「特定時間」→ 例如每天 07:00 → 選「<b>立即執行</b>」→ 選這個捷徑。想更新得勤一點，可以再加一個 12:30 和 17:30。
+              搜尋「辭典」或「字典」，加入「<b>辭典</b>」（Dictionary），放在重複裡面最後。按「新增項目 › 文字」5 次，左邊打英文、右邊點一下選變數：
+              <br />・<code>title</code> → 重複項目 › 標題
+              <br />・<code>start</code> → 第 4 步的「已格式化的日期」
+              <br />・<code>end</code> → 第 5 步的「已格式化的日期」
+              <br />・<code>allDay</code> → 重複項目 › 是否全天（全天）
+              <br />・<code>location</code> → 重複項目 › 位置（不想送地點就不要加這一項）
+            </li>
+            <li>
+              在「<b>結束重複</b>」的<b>下面</b>（重複外面），搜尋「URL」，加入「<b>取得 URL 的內容</b>」（Get Contents of URL）：
+              <br />・藍色的 URL 位置貼上 <b>① 網址</b>。
+              <br />・按「顯示更多」：「方法」選 <b>POST</b>。
+              <br />・「標頭」按兩次「新增新的標頭」：第一個左邊打 <code>apikey</code>、右邊貼 <b>②</b>；第二個左邊打 <code>Authorization</code>、右邊貼 <b>③</b>。
+              <br />・「要求主體」選 <b>JSON</b>，按「新增新的欄位」兩次：第一個選「文字」，左邊 <code>p_key</code>、右邊貼 <b>④ 連接碼</b>；第二個選「陣列」，左邊 <code>p_events</code>，右邊長按選變數「<b>重複結果</b>」。
+            </li>
+            <li>
+              按右下角 ▶ 試跑。第一次會問能不能讀行事曆、能不能連到網路，都選允許。最後看到 <code>{'"ok": true'}</code> 和 <code>count</code>（送了幾筆）就成功了，回 Mothership 的公司行事曆分頁按「重新讀取」。
             </li>
           </ol>
-          <p className="muted small">換了連接碼要回到捷徑把 p_key 改掉。手機沒網路或關機時那次不會送，下一次就會補上最新的。</p>
+          <h4>讓它每天自己跑（不用再按）</h4>
+          <ol className="company-steps small">
+            <li>捷徑 App 下方點「<b>自動化</b>」→ 右上角「<b>＋</b>」（第一次會直接出現「新增自動化」）。</li>
+            <li>選「<b>特定時間</b>」（Time of Day）→ 設 <b>07:00</b>、「<b>每天</b>」→ 選「<b>立即執行</b>」（不要選「執行前確認」），「執行時通知」可以關掉 → 「下一步」。</li>
+            <li>選剛剛做的「<b>公司行事曆</b>」捷徑，完成。</li>
+            <li>想更新得勤一點，照同樣方式再加 12:30、17:30 兩個。</li>
+          </ol>
+          <p className="muted small">換了連接碼，要回捷徑把 p_key 改成新的。手機沒網路或關機時那次不會送，下一次會補上最新的。</p>
+          <p className="muted small">
+            做好之後可以分享給同事：捷徑上長按 › 分享 › 拷貝 iCloud 連結。分享前先把 p_key 換成空白或「請貼上你的連接碼」，同事要換成他自己在 Mothership 產生的連接碼，網址和 apikey 都一樣不用改。
+          </p>
         </>
       )}
     </section>

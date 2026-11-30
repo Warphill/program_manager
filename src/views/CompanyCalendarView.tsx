@@ -1,23 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Building2, MapPin, RefreshCw, Settings, SquareKanban } from 'lucide-react'
+import { Building2, ChevronLeft, ChevronRight, MapPin, RefreshCw, Settings, SquareKanban } from 'lucide-react'
 import { loadCompanyCalendar, loadCompanyKey, missingTable } from '../companyCalendar'
 import type { CompanySnapshot } from '../companyCalendar'
-import { eventsByDay } from '../companyEvents'
+import { eventsByDay, monthDays } from '../companyEvents'
 import type { CompanyEvent } from '../companyEvents'
 import type { CalendarCard } from './companyCards'
 
-const WEEKS = 3
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
 function ymd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** Sunday of this week, then WEEKS weeks of days. */
-function gridDays(today: Date): string[] {
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay())
-  return Array.from({ length: WEEKS * 7 }, (_, i) => ymd(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)))
-}
 
 function ago(iso: string, now: number): string {
   const mins = Math.max(0, Math.round((now - Date.parse(iso)) / 60000))
@@ -28,7 +22,7 @@ function ago(iso: string, now: number): string {
 
 type Loaded = CompanySnapshot & { readAt: number; chosen: string[] | null; connected: boolean }
 
-/** 擴充分頁 › 公司行事曆: three weeks of the company calendar as a calendar grid, read-only, as last sent by the iPhone. */
+/** 擴充分頁 › 公司行事曆: one month of the company calendar as a calendar grid, read-only, as last sent by the iPhone. */
 export function CompanyCalendarView({
   userId,
   hidden,
@@ -44,6 +38,7 @@ export function CompanyCalendarView({
   openCard: (id: string) => void
 }) {
   const [showCards, setShowCards] = useState(true)
+  const [offset, setOffset] = useState(0) // months from this month
   const [snap, setSnap] = useState<Loaded | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -69,7 +64,12 @@ export function CompanyCalendarView({
 
   const now = snap ? new Date(snap.readAt) : null
   const today = now ? ymd(now) : ''
-  const days = now ? gridDays(now) : []
+  const shown = now ? monthDays(now, offset) : null
+  const days = shown?.days ?? []
+  const monthKey = shown ? `${shown.year}-${String(shown.month).padStart(2, '0')}` : ''
+  // The phone sends the next 300 events; say so when the month shown goes past the last one.
+  const lastSent = snap?.events.reduce((m, e) => (e.date > m ? e.date : m), '') ?? ''
+  const pastSent = !!lastSent && days.length > 0 && `${monthKey}-01` > lastSent
   const byDay = new Map<string, CompanyEvent[]>()
   if (snap && days.length) for (const d of eventsByDay(snap.events, days[0], days.length)) byDay.set(d.date, d.events)
   const cardsByDay = new Map<string, CalendarCard[]>()
@@ -122,8 +122,27 @@ export function CompanyCalendarView({
           </div>
         )}
         {stale && <p className="error-text">已經超過一天半沒有收到 iPhone 的更新，行程可能不是最新的。確認捷徑的自動化還開著。</p>}
+        {shown && (
+          <div className="company-month-nav">
+            <button className="btn small" onClick={() => setOffset((o) => o - 1)} title="上個月" aria-label="上個月">
+              <ChevronLeft size={14} />
+            </button>
+            <h2 className="company-month-title">
+              {shown.year} 年 {shown.month} 月
+            </h2>
+            <button className="btn small" onClick={() => setOffset((o) => o + 1)} title="下個月" aria-label="下個月">
+              <ChevronRight size={14} />
+            </button>
+            {offset !== 0 && (
+              <button className="btn small" onClick={() => setOffset(0)}>
+                回到這個月
+              </button>
+            )}
+          </div>
+        )}
+        {pastSent && <p className="muted small">iPhone 每次送來接下來 300 筆行程，目前最遠到 {lastSent.slice(5).replace('-', '/')}，之後的還沒送來。</p>}
         {days.length > 0 && (
-          <div className="company-grid" role="grid" aria-label="公司行事曆，接下來三週">
+          <div className="company-grid" role="grid" aria-label={`公司行事曆，${shown?.year} 年 ${shown?.month} 月`}>
             {WEEKDAYS.map((w) => (
               <div key={w} className="company-grid-head" role="columnheader">
                 {w}
@@ -134,9 +153,9 @@ export function CompanyCalendarView({
               const cs = cardsByDay.get(d) ?? []
               const [, m, dd] = d.split('-').map(Number)
               return (
-                <div key={d} role="gridcell" className={'company-cell' + (d === today ? ' today' : '') + (d < today ? ' past' : '') + (evs.length || cs.length ? '' : ' empty')}>
+                <div key={d} role="gridcell" className={'company-cell' + (d === today ? ' today' : '') + (d < today ? ' past' : '') + (d.startsWith(monthKey) ? '' : ' other-month') + (evs.length || cs.length ? '' : ' empty')}>
                   <div className="company-date">
-                    {dd === 1 || d === days[0] ? `${m}/${dd}` : dd}
+                    {d.startsWith(monthKey) ? dd : `${m}/${dd}`}
                     <span className="company-dow">（{WEEKDAYS[new Date(d + 'T00:00:00').getDay()]}）</span>
                   </div>
                   {evs.map((e, i) => (

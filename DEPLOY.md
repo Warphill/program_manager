@@ -238,7 +238,7 @@ Mothership 不用開著：做完下面「不開 App 也同步」後，最多 5 �
 
 ## 公司行事曆分頁（唯讀，由 iPhone 送過來）
 
-適合公司行事曆在公司網路裡面（例如要 VPN 的 Exchange），Mothership 的雲端連不進去、但 iPhone 看得到的情況。iPhone 用「捷徑」每天定時把接下來 3 週的行程送到 Mothership，上方「公司行事曆」分頁就會列出來。只顯示，不會寫回公司行事曆，也不會變成卡片。
+適合公司行事曆在公司網路裡面（例如要 VPN 的 Exchange），Mothership 的雲端連不進去、但 iPhone 看得到的情況。iPhone 用「捷徑」每天定時把接下來的行程（最多 300 筆）送到 Mothership，上方「公司行事曆」分頁用月曆顯示，可以切換上下個月。已經過去的行程會保留 62 天，所以月初的行程也看得到（從執行新版 SQL 之後開始累積）。只顯示，不會寫回公司行事曆，也不會變成卡片。
 
 1. Supabase → **SQL Editor** → **New query**，貼上 [`supabase/company-calendar.sql`](supabase/company-calendar.sql) 全部內容 → **Run**（只要做一次；之後這個檔案有更新時再跑一次）。
 2. Mothership → **設定 → 擴充分頁 → 公司行事曆**：打開開關 →「開始設定」。在電腦上看這一頁時，用 iPhone 相機掃頁面上的 QR code，會在手機上打開同一頁；接著複製連接碼 → 按「安裝捷徑」→「加入捷徑」並貼上連接碼 → 試跑一次 → 勾選哪幾個是公司的行事曆 → 設定每天自動執行。
@@ -250,7 +250,9 @@ Mothership 不用開著：做完下面「不開 App 也同步」後，最多 5 �
 ```bash
 python3 scripts/make_shortcut.py
 shortcuts sign --mode anyone --input public/company-calendar.shortcut --output public/company-calendar-signed.shortcut
-```捷徑會送出手機上所有行事曆的名稱，但只有勾選的行事曆內容會存下來（只有標題、時間、地點），請先確認符合公司的資料規定。每個人用自己的連接碼，只看得到自己手機送來的行程。
+```
+
+捷徑會送出手機上所有行事曆的名稱，但只有勾選的行事曆內容會存下來（只有標題、時間、地點），請先確認符合公司的資料規定。每個人用自己的連接碼，只看得到自己手機送來的行程。
 
 ## 卡片附件：從 Grabit 選取檔案
 

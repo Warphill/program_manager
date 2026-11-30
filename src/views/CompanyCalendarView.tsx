@@ -1,10 +1,35 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, MapPin, SquareKanban } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MapPin, Palette, SquareKanban } from 'lucide-react'
 import { loadCompanyCalendar, loadCompanyKey, missingTable } from '../companyCalendar'
 import type { CompanySnapshot } from '../companyCalendar'
 import { eventsByDay, monthDays } from '../companyEvents'
 import type { CompanyEvent } from '../companyEvents'
 import type { CalendarCard } from './companyCards'
+
+/** Colors to pick from; '' = the default (theme accent for events, each card's own color for cards). */
+const SWATCHES = ['', '#2563eb', '#0891b2', '#0d9488', '#16a34a', '#ca8a04', '#ea580c', '#dc2626', '#db2777', '#7c3aed', '#475569']
+
+function Swatches({ label, value, defaultLabel, onPick }: { label: string; value: string; defaultLabel: string; onPick: (c: string) => void }) {
+  return (
+    <div className="company-swatches" role="radiogroup" aria-label={label}>
+      <span className="small">{label}</span>
+      {SWATCHES.map((c) => (
+        <button
+          key={c || 'default'}
+          role="radio"
+          aria-checked={value === c}
+          className={'company-swatch' + (c ? '' : ' default') + (value === c ? ' on' : '')}
+          style={c ? { background: c } : undefined}
+          title={c ? c : defaultLabel}
+          aria-label={c ? c : defaultLabel}
+          onClick={() => onPick(c)}
+        >
+          {c ? '' : 'A'}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
@@ -30,6 +55,8 @@ export function CompanyCalendarView({
   cards,
   openCard,
   reloads,
+  colors,
+  onColors,
 }: {
   userId: string
   hidden: boolean
@@ -39,7 +66,13 @@ export function CompanyCalendarView({
   openCard: (id: string) => void
   /** Bumped by the top bar's reload button. */
   reloads: number
+  /** The person's color choices (saved with their settings). */
+  colors: { eventColor?: string; cardColor?: string }
+  onColors: (patch: { eventColor?: string; cardColor?: string }) => void
 }) {
+  const [colorsOpen, setColorsOpen] = useState(false)
+  const eventColor = colors.eventColor ?? ''
+  const cardColor = colors.cardColor ?? ''
   const [showCards, setShowCards] = useState(true)
   const [offset, setOffset] = useState(0) // months from this month
   const [snap, setSnap] = useState<Loaded | null>(null)
@@ -92,7 +125,7 @@ export function CompanyCalendarView({
 
   return (
     <main className="ext-page" hidden={hidden}>
-      <div className="company-cal">
+      <div className="company-cal" style={eventColor ? ({ '--co-ev': eventColor } as React.CSSProperties) : undefined}>
         {error && <p className="error-text">{error}</p>}
         {hint && (
           <div className="company-hint">
@@ -125,6 +158,15 @@ export function CompanyCalendarView({
               <input type="checkbox" checked={showCards} onChange={(e) => setShowCards(e.target.checked)} />
               <span>顯示我的卡片</span>
             </label>
+            <button className={'btn small' + (colorsOpen ? ' active' : '')} onClick={() => setColorsOpen((o) => !o)} title="自訂顏色" aria-expanded={colorsOpen}>
+              <Palette size={14} /> 顏色
+            </button>
+          </div>
+        )}
+        {colorsOpen && (
+          <div className="company-colors">
+            <Swatches label="公司行程" value={eventColor} defaultLabel="跟著主題色" onPick={(c) => onColors({ eventColor: c })} />
+            <Swatches label="我的卡片" value={cardColor} defaultLabel="用每張卡片自己的顏色" onPick={(c) => onColors({ cardColor: c })} />
           </div>
         )}
         {pastSent && <p className="muted small">iPhone 每次送來接下來 300 筆行程，目前最遠到 {lastSent.slice(5).replace('-', '/')}，之後的還沒送來。</p>}
@@ -142,7 +184,8 @@ export function CompanyCalendarView({
               return (
                 <div key={d} role="gridcell" className={'company-cell' + (d === today ? ' today' : '') + (d < today ? ' past' : '') + (d.startsWith(monthKey) ? '' : ' other-month') + (evs.length || cs.length ? '' : ' empty')}>
                   <div className="company-date">
-                    {d.startsWith(monthKey) ? dd : `${m}/${dd}`}
+                    <span className="company-num">{d.startsWith(monthKey) ? dd : `${m}/${dd}`}</span>
+                    {d === today && <span className="company-today-tag">今天</span>}
                     <span className="company-dow">（{WEEKDAYS[new Date(d + 'T00:00:00').getDay()]}）</span>
                   </div>
                   {evs.map((e, i) => (
@@ -160,7 +203,7 @@ export function CompanyCalendarView({
                     <button
                       key={c.id}
                       className={'company-card' + (c.completed ? ' done' : '')}
-                      style={c.color ? ({ '--card-c': c.color } as React.CSSProperties) : undefined}
+                      style={cardColor || c.color ? ({ '--card-c': cardColor || c.color } as React.CSSProperties) : undefined}
                       title={`卡片：${c.title}${c.board ? `（${c.board}）` : ''}，按一下打開`}
                       onClick={() => openCard(c.id)}
                     >

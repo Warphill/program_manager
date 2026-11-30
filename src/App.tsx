@@ -322,6 +322,8 @@ export default function App({ account }: { account: Account | null }) {
           cards={datedCards(state)}
           openCard={setOpenCardId}
           reloads={extReloads}
+          colors={extensionsOf(state.extensions).companyCalendar}
+          onColors={(patch) => dispatch({ type: 'setExtension', kind: 'companyCalendar', patch })}
           onSetup={() => {
             setSettingsPage('company')
             setAppearanceOpen(true)

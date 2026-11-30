@@ -4010,9 +4010,71 @@ a.top-btn {
   background: var(--surface-2);
   opacity: 0.85;
 }
-.company-cell.today .company-date {
-  color: var(--accent);
+.company-cell.today {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--accent);
+  opacity: 1;
+}
+.company-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.company-cell.today .company-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2em;
+  height: 2em;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.15em;
   font-weight: 700;
+}
+.company-today-tag {
+  font-size: 0.8em;
+  font-weight: 700;
+  color: var(--accent);
+}
+.company-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.company-swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.company-swatches > span {
+  margin-right: 4px;
+  font-weight: 600;
+}
+.company-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  box-shadow: 0 0 0 1px var(--border);
+  padding: 0;
+  cursor: pointer;
+}
+.company-swatch.default {
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.company-swatch.on {
+  border-color: var(--surface);
+  box-shadow: 0 0 0 2px var(--text);
 }
 .company-date {
   font-size: 1em;
@@ -4027,12 +4089,12 @@ a.top-btn {
   line-height: 1.3;
   padding: 2px 5px;
   border-radius: 5px;
-  background: var(--accent-soft);
-  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--co-ev, var(--accent)) 16%, var(--surface));
+  border-left: 3px solid var(--co-ev, var(--accent));
   overflow: hidden;
 }
 .company-event.all-day {
-  background: var(--accent);
+  background: var(--co-ev, var(--accent));
   color: #fff;
   border-left-color: transparent;
 }

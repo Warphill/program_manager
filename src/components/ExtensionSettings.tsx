@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Copy, Link2, RefreshCw } from 'lucide-react'
 import type { AppState } from '../types'
 import type { Action } from '../store'
 import { extensionsOf, normalizeFolioUrl } from '../extensions'
-import { Toggle } from './controls'
+import { ConfirmButton, Toggle } from './controls'
+import { usesSupabase } from '../supabase'
+import { loadCompanyKey, missingTable, pushTarget, rotateCompanyKey } from '../companyCalendar'
 
 /** 設定 › 擴充分頁 › Folio: each person turns the tab on for themselves and points it at their own Folio. */
 export function FolioSettings({ state, dispatch }: { state: AppState; dispatch: (a: Action) => void }) {
@@ -55,6 +58,119 @@ export function FolioSettings({ state, dispatch }: { state: AppState; dispatch: 
       <p className="muted small">
         Folio 的資料和同步密碼還是存在 Folio 那邊，Mothership 看不到。iPad、iPhone 的 Safari 會把嵌在分頁裡的網站和直接打開的分開記，所以第一次可能要在分頁裡再輸入一次同步密碼。用起來不順的話（例如 Apple Pencil），按分頁右上角的「在新視窗開啟」。
       </p>
+    </section>
+  )
+}
+
+/** 設定 › 擴充分頁 › 公司行事曆: turn the tab on and set up the iPhone Shortcut that sends the calendar. */
+export function CompanyCalendarSettings({ state, dispatch, userId }: { state: AppState; dispatch: (a: Action) => void; userId?: string }) {
+  const on = extensionsOf(state.extensions).companyCalendar.enabled
+  const [key, setKey] = useState<string | null>(null)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'missing-sql' | 'error'>('loading')
+  const [note, setNote] = useState('')
+
+  useEffect(() => {
+    if (!userId || !usesSupabase()) return
+    let alive = true
+    loadCompanyKey(userId)
+      .then((k) => alive && (setKey(k), setStatus('ready')))
+      .catch((e: { message?: string }) => {
+        if (!alive) return
+        setStatus(missingTable(e) ? 'missing-sql' : 'error')
+        setNote(e?.message ?? '')
+      })
+    return () => {
+      alive = false
+    }
+  }, [userId])
+
+  if (!userId || !usesSupabase())
+    return (
+      <section>
+        <p className="muted small">公司行事曆分頁要用自架版（Supabase 登入）的 Mothership，claude.ai 版和沒有登入的版本不能用。</p>
+      </section>
+    )
+
+  const create = async () => {
+    try {
+      setKey(await rotateCompanyKey(userId))
+      setNote('')
+    } catch (e) {
+      setNote((e as { message?: string }).message ?? '建立失敗')
+    }
+  }
+  const target = pushTarget()
+  const copy = async (label: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setNote(`已複製${label}`)
+    } catch {
+      setNote('無法自動複製，請長按文字手動複製。')
+    }
+  }
+  const field = (label: string, value: string) => (
+    <div className="copy-field">
+      <span className="muted small">{label}</span>
+      <div className="row">
+        <input className="mono" readOnly value={value} onFocus={(e) => e.target.select()} />
+        <button className="btn small" onClick={() => void copy(label, value)} aria-label={`複製${label}`}>
+          <Copy size={13} />
+        </button>
+      </div>
+    </div>
+  )
+
+  return (
+    <section>
+      <Toggle label="在上方顯示公司行事曆分頁" checked={on} onChange={(enabled) => dispatch({ type: 'setExtension', kind: 'companyCalendar', patch: { enabled } })} />
+      <p className="muted small">
+        公司的 Exchange 在公司網路裡面，Mothership 的雲端連不進去。所以改由你的 iPhone（本來就看得到公司行事曆）用「捷徑」每天定時把接下來 3 週的行程送過來。這個分頁只顯示、不會寫回公司行事曆，也不會變成卡片。
+      </p>
+      <p className="muted small">送過來的只有標題、時間和地點，存在你自己的 Supabase。請先確認這樣符合公司的資料規定；不想送地點的話，捷徑裡不要加 location 那一項。</p>
+      {status === 'loading' && <p className="muted small">讀取中…</p>}
+      {status === 'missing-sql' && <p className="error-text">還差一步：到 Supabase 的 SQL Editor 執行 repo 裡的 supabase/company-calendar.sql，再重新打開這一頁。</p>}
+      {status === 'error' && <p className="error-text">讀不到連接設定：{note}</p>}
+      {status === 'ready' && !key && (
+        <button className="btn primary" onClick={() => void create()}>
+          <Link2 size={14} /> 產生連接碼
+        </button>
+      )}
+      {status === 'ready' && key && (
+        <>
+          {field('網址', target.url)}
+          {field('apikey', target.apikey)}
+          {field('連接碼', key)}
+          <ConfirmButton className="btn small" confirmText="再按一次：舊的連接碼會失效" onConfirm={() => void create()}>
+            <RefreshCw size={13} /> 換一組連接碼
+          </ConfirmButton>
+          {note && <p className="ok-text">{note}</p>}
+          <h4>在 iPhone 設定捷徑</h4>
+          <ol className="company-steps small">
+            <li>
+              打開「捷徑」App → 右上角「＋」新增捷徑，名稱取「公司行事曆 → Mothership」。
+            </li>
+            <li>
+              加入「<b>尋找行事曆項目</b>」：加篩選條件「行事曆」是你公司 Exchange 的行事曆，再加「開始日期」「在接下來」「21 天」；排序依「開始日期」，不要勾限制數量。
+            </li>
+            <li>
+              加入「<b>重複每一個</b>」（對「行事曆項目」）。在重複裡面依序加：
+              <br />「<b>格式化日期</b>」：日期選「重複項目 › 開始日期」，日期格式選「ISO 8601」，打開「包含時間」。
+              <br />再一個「<b>格式化日期</b>」：日期選「重複項目 › 結束日期」，設定同上。
+              <br />「<b>字典</b>」：新增 5 個項目（左邊打英文鍵名）：<code>title</code>＝重複項目 › 標題、<code>start</code>＝第一個格式化日期、<code>end</code>＝第二個格式化日期、<code>allDay</code>＝重複項目 › 全天、<code>location</code>＝重複項目 › 位置。
+            </li>
+            <li>
+              「結束重複」後面加「<b>取得 URL 的內容</b>」：URL 貼上上面的「網址」；方法選 <b>POST</b>；標頭加三個：<code>apikey</code>＝上面的 apikey、<code>Authorization</code>＝<code>Bearer </code>加一個空白再貼 apikey、<code>Content-Type</code>＝<code>application/json</code>；要求主體選 <b>JSON</b>，加兩個欄位：<code>p_key</code>（文字）＝上面的連接碼、<code>p_events</code>（陣列）＝「重複結果」。
+            </li>
+            <li>
+              按播放鍵試跑一次，看到 <code>{'{"ok":true,"count":…}'}</code> 就成功了，回到 Mothership 的公司行事曆分頁按「重新讀取」。
+            </li>
+            <li>
+              下方「<b>自動化</b>」→「＋」→「特定時間」→ 例如每天 07:00 → 選「<b>立即執行</b>」→ 選這個捷徑。想更新得勤一點，可以再加一個 12:30 和 17:30。
+            </li>
+          </ol>
+          <p className="muted small">換了連接碼要回到捷徑把 p_key 改掉。手機沒網路或關機時那次不會送，下一次就會補上最新的。</p>
+        </>
+      )}
     </section>
   )
 }

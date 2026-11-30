@@ -40,7 +40,7 @@ npm run lint
 | **連接 Beamup** | 在 Beamup（thought-task-entry）新增的待辦，自動變成雙層模式上方「待辦」清單的卡片（高優先進「急件」），修改、完成也會同步；設定方式見 [DEPLOY.md](DEPLOY.md#連接-beamup在-beamup-打待辦直接進上方待辦清單) |
 | **完成與年度回顧** | 卡片打勾完成後離開清單，收進清單底部的「已完成」（可展開、可改回未完成），並自動記下完成日；時間軸可切換「計畫」（開始日→到期日）或「實際」（建立→完成）；「回顧」分頁與首頁的「年度回顧」依月份列出每年完成的卡片、各專案完成數與準時率 |
 | **行事曆同步** | 連接 Google 日曆、Outlook、iCloud：有日期的卡片 ↔ 行程雙向同步（新增、修改、完成加 ✓、刪除），行事曆上 90 天內的行程變成上方「行事曆」清單的卡片；Beamup 的行程也能經由 Mothership 寫進行事曆；不開 App 時雲端每 5 分鐘同步一次；設定見 [DEPLOY.md](DEPLOY.md#連接行事曆googleoutlookicloud-雙向同步) |
-| **擴充分頁** | 每個人在「設定 → 擴充分頁」自己決定要不要開；目前有 **Folio**：填自己的 Folio 網址後，上方多一個 Folio 按鈕，在 Mothership 裡直接用 Folio 筆記（另有「在新視窗開啟」）；設定跟著帳號同步，預設關閉 |
+| **擴充分頁** | 每個人在「設定 → 擴充分頁」自己決定要不要開，設定跟著帳號同步，預設關閉。**Folio**：填自己的 Folio 網址後，上方多一個 Folio 按鈕，在 Mothership 裡直接用 Folio 筆記（另有「在新視窗開啟」）。**公司行事曆**：連不到的公司行事曆（例如要 VPN 的 Exchange）由 iPhone 捷徑定時送過來，唯讀列出接下來 3 週；設定見 [DEPLOY.md](DEPLOY.md#公司行事曆分頁唯讀由-iphone-送過來) |
 | **垃圾桶** | 刪除的卡片（含刪除清單、看板時一起刪掉的）保留 30 天，可救回原清單（清單不在了就放進上方「待辦」）或永久刪除；入口在首頁底部與看板「設定」 |
 | **看板範本** | 新增看板時可選空白、年度專案（每個專案一個清單）或待辦／進行中／完成 |
 
@@ -55,6 +55,7 @@ src/
   supabase.ts           Supabase 連線與資料表介面（自架網站用）
   inbox.ts              接收 Beamup 送來的待辦
   extensions.ts         擴充分頁（Folio 等）的預設值與網址檢查
+  companyCalendar.ts    公司行事曆分頁（讀 supabase/company-calendar.sql 的資料、連接碼）；companyEvents.ts 解析與分天
   calendar.ts           行事曆同步（呼叫 supabase/functions/calendar）（supabase/inbox.sql 的 inbox 資料表）
   touch.ts              觸控拖曳（長按拖曳）
   alien/                Beamup 的外星人系統（aliens 角色圖鑑、mascot 動畫與互動、pet 養成），index.ts 是型別化的入口

@@ -18,7 +18,7 @@ test('only https addresses load (plain http just for this computer)', () => {
 
 test('the Folio tab is off until turned on, and needs an address', () => {
   assert.equal(folioUrl(undefined), null)
-  assert.deepEqual(extensionsOf(undefined).folio, { enabled: false, url: '' })
+  assert.deepEqual(extensionsOf(undefined), { folio: { enabled: false, url: '' }, companyCalendar: { enabled: false } })
   assert.equal(folioUrl({ folio: { enabled: false, url: 'folio.amy.workers.dev' } }), null)
   assert.equal(folioUrl({ folio: { enabled: true, url: '' } }), null)
   assert.equal(folioUrl({ folio: { enabled: true, url: 'folio.amy.workers.dev' } }), 'https://folio.amy.workers.dev')

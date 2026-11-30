@@ -252,6 +252,17 @@ python3 scripts/make_shortcut.py
 shortcuts sign --mode anyone --input public/company-calendar.shortcut --output public/company-calendar-signed.shortcut
 ```捷徑會送出手機上所有行事曆的名稱，但只有勾選的行事曆內容會存下來（只有標題、時間、地點），請先確認符合公司的資料規定。每個人用自己的連接碼，只看得到自己手機送來的行程。
 
+## 卡片附件：從 Grabit 選取檔案
+
+讓卡片可以關聯 Grabit 收到的 LINE 檔案。每個人用自己的 Grabit 金鑰，看得到的檔案和 Grabit 裡的權限一樣。
+
+1. 在 Supabase 的 SQL Editor 執行 `supabase/grabit.sql`（只要做一次）。
+2. 每個人到 Grabit「個人設定 → 外部連線金鑰（Mothership）」按「產生新金鑰」並複製。
+3. 在 Mothership「設定 → 連接 → Grabit」貼上 Grabit 網址和金鑰，按連接。
+4. 打開卡片，在「附件」按「從 Grabit 選取」。點附件會在新分頁開啟檔案（連結 5 分鐘內有效）。
+
+金鑰只存在你自己的帳號（其他人讀不到）。在 Grabit 撤銷金鑰或把人移出成員後，就立刻無法再開檔案。
+
 ## 把 claude.ai 版的資料搬過來
 
 1. 打開舊的 claude.ai 版 → 右上角「設定」→ **備份與搬家** → 按 **複製全部資料**。

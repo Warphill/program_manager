@@ -8,6 +8,7 @@ import { Avatar, InlineEdit } from './common'
 import { ConfirmButton } from './controls'
 import { useMembersContext } from '../projects'
 import { isReadOnlyBoard } from '../store'
+import { GrabitAttachments } from './GrabitAttachments'
 
 interface Props {
   state: AppState
@@ -275,6 +276,8 @@ export function CardModal({ state, board, card, dispatch, onClose }: Props) {
                 <button className="btn primary">新增</button>
               </form>
             </section>
+
+            <GrabitAttachments card={card} readOnly={readOnly} me={members.meFor(board)} update={update} />
 
             <section>
               <h4>

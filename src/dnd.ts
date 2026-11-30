@@ -47,10 +47,21 @@ function pinned(state: AppState, listId: ID): { card: Card; before: ID | null }[
 }
 
 /** Open cards shown in a list; done cards move to the list's collapsed 已完成 section. Top lists also show their pinned shared cards. */
+/**
+ * Shared cards this user moved up to a top list. They still sit in their project for everyone else, but for
+ * this user they only show on top, just like an own card that was moved up.
+ */
+function pinnedIds(state: AppState): Set<ID> {
+  const out = new Set<ID>()
+  for (const l of state.boards[state.focusBoardId]?.listIds ?? []) for (const p of state.lists[l]?.pins ?? []) out.add(p.id)
+  return out
+}
+
 export function visibleCards(state: AppState, listId: ID, filter: Filter): Card[] {
+  const up = pinnedIds(state)
   const own = state.lists[listId].cardIds
     .map((id) => state.cards[id])
-    .filter((c) => !c.archived && !c.completed && matchesFilter(c, filter))
+    .filter((c) => !c.archived && !c.completed && !up.has(c.id) && matchesFilter(c, filter))
   const pins = pinned(state, listId)
   if (!pins.length) return own
   // Each pinned card goes before the card it was dropped in front of (or at the end, when that one is gone).
@@ -66,9 +77,10 @@ export function visibleCards(state: AppState, listId: ID, filter: Filter): Card[
 }
 
 export function doneCards(state: AppState, listId: ID, filter: Filter): Card[] {
+  const up = pinnedIds(state)
   const own = state.lists[listId].cardIds
     .map((id) => state.cards[id])
-    .filter((c) => !c.archived && c.completed && matchesFilter(c, filter))
+    .filter((c) => !c.archived && c.completed && !up.has(c.id) && matchesFilter(c, filter))
   return [...own, ...pinned(state, listId).map((p) => p.card).filter((c) => c.completed && matchesFilter(c, filter))]
 }
 

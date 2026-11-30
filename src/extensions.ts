@@ -1,5 +1,5 @@
 // Extension tabs (擴充分頁): optional full-page tabs that each person turns on for themselves.
-import type { Extensions } from './types'
+import type { AppState, Extensions, TabId } from './types'
 
 export function defaultExtensions(): Extensions {
   return { folio: { enabled: false, url: '' }, companyCalendar: { enabled: false } }
@@ -36,4 +36,13 @@ export function normalizeFolioUrl(input: string): string | null {
 export function folioUrl(ext: Extensions | undefined): string | null {
   const f = extensionsOf(ext).folio
   return f.enabled ? normalizeFolioUrl(f.url) : null
+}
+
+export const TAB_IDS: TabId[] = ['home', 'split', 'folio', 'company']
+export const TAB_NAMES: Record<TabId, string> = { home: '看板', split: '雙層模式', folio: 'Folio 筆記', company: '公司行事曆' }
+
+/** The top buttons in the person's order (ones they haven't placed yet keep their default place at the end). */
+export function tabOrder(tabs: AppState['tabs']): TabId[] {
+  const saved = (tabs?.order ?? []).filter((t) => TAB_IDS.includes(t))
+  return [...new Set([...saved, ...TAB_IDS])]
 }

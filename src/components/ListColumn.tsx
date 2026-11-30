@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { AlignLeft, ArrowUp, Check, ChevronDown, ChevronRight, Ellipsis, MessageSquare, Plus, Sparkles, SquareCheck, Trash2, Users, X } from 'lucide-react'
+import { AlignLeft, Check, ChevronDown, ChevronRight, Ellipsis, MessageSquare, Plus, Sparkles, SquareCheck, Trash2, Users, X } from 'lucide-react'
 import type { AppState, Card, Filter, ID, List } from '../types'
 import type { Action } from '../store'
-import { cardBoard, isSharedCard, pinnedIn } from '../store'
+import { cardBoard, isSharedCard } from '../store'
 import { doneCards, dropCard, visibleCards } from '../dnd'
 import type { Dnd } from '../dnd'
 import { LIST_COLORS, softPreview } from '../theme'
@@ -304,8 +304,6 @@ export function CardTile({ state, card, dragging, landed, showProject, compact, 
   // In a top list, a shared project's card is only shown here (pinned); it still sits in its project list.
   const shared = showProject && isSharedCard(state, card)
   const project = shared ? board : showProject && card.homeBoardId ? state.boards[card.homeBoardId] : undefined
-  // Down in its project: say where it also shows on top, so the copy up there isn't a surprise.
-  const pinnedTo = !showProject && !compact ? pinnedIn(state, card.id) : undefined
   const homeList = shared ? state.lists[card.listId] : project && card.homeListId ? state.lists[card.homeListId] : undefined
   return (
     <div
@@ -327,14 +325,9 @@ export function CardTile({ state, card, dragging, landed, showProject, compact, 
       onDragOver={onDragOver}
     >
       {project && !compact && (
-        <span className={'project-chip' + (shared ? ' shared' : '')} title={shared ? '共用專案的卡片：它還在專案裡，大家都看得到；只有你的上方清單會多顯示一份' : undefined}>
+        <span className={'project-chip' + (shared ? ' shared' : '')} title={shared ? '共用專案的卡片：同事在專案裡照樣看得到它' : undefined}>
           {shared ? <Users size={11} /> : <span style={{ background: project.color }} />}
           {homeList ? `${project.title} · ${homeList.title}` : project.title}
-        </span>
-      )}
-      {pinnedTo && (
-        <span className="pinned-chip" title="這張共用卡片也顯示在你雙層模式上方的清單（只有你看得到）">
-          <ArrowUp size={11} /> 上方「{state.lists[pinnedTo]?.title}」
         </span>
       )}
       {card.sourceId && !compact && (

@@ -46,6 +46,7 @@ export function toDocs(s: AppState): Record<string, Body> {
       automation: s.automation,
       extensions: s.extensions,
       assignedSeen: s.assignedSeen?.slice(-500),
+      tabs: s.tabs,
     },
   }
   // Its own document so a full trash never pushes `meta` past the size cap.

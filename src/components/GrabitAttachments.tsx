@@ -31,7 +31,7 @@ export function GrabitAttachments({
 
   const open = async (a: CardAttachment) => {
     const shared = !!(a.share && a.url)
-    if (!shared && !conn) return setNote('這個附件是舊的掛法，要先到「設定 → 連接 → Grabit」連接你的 Grabit 才能開啟。')
+    if (!shared && !conn) return setNote('這個附件是舊的掛法，要先到「設定 → 和其他 App 連動 → Grabit」連接你的 Grabit 才能開啟。')
     // Open the tab first (in the click) so Safari doesn't block it as a pop-up, then point it at the file.
     const tab = window.open('about:blank', '_blank')
     try {
@@ -100,7 +100,7 @@ export function GrabitAttachments({
           <Paperclip size={14} /> 從 Grabit 選取
         </button>
       )}
-      {conn === null && list.some((a) => !a.share) && <p className="muted small">有些附件是舊的掛法，要到「設定 → 連接 → Grabit」連接你的 Grabit 後才能開啟。</p>}
+      {conn === null && list.some((a) => !a.share) && <p className="muted small">有些附件是舊的掛法，要到「設定 → 和其他 App 連動 → Grabit」連接你的 Grabit 後才能開啟。</p>}
       {list.some((a) => a.share) && <p className="muted small">看得到這張卡片的人都能開這些附件（只限這幾個檔案，不需要 Grabit 帳號）。</p>}
       {note && <p className="error-text">{note}</p>}
       {picking && conn && (

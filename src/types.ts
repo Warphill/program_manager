@@ -65,6 +65,11 @@ export interface List {
   cardIds: ID[]
   /** Custom list color; null = theme default. */
   color: string | null
+  /**
+   * Shared project the list was loaded from (set by sync.ts, never saved). Lists of a shared board follow
+   * their board; this only matters for a list whose board hasn't arrived yet.
+   */
+  projectId?: string
 }
 
 export interface CustomField {
@@ -93,6 +98,11 @@ export interface Board {
   customFields: CustomField[]
   /** Folded away below 雙層模式 (e.g. last year's project); the board itself is unchanged. */
   hiddenInSplit?: boolean
+  /**
+   * Shared project (supabase/shared.sql) this board is, if any. Its board and lists are stored in the project
+   * for every member instead of in this user's own documents. Set from where the board was loaded, never saved.
+   */
+  projectId?: string
 }
 
 export interface ActivityEntry {

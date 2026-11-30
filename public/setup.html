@@ -260,6 +260,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
   <div class="note tip"><b>跳出「Potential issue detected」或「destructive operation」的警告？</b>這是正常的，因為這段會先清掉舊的設定再建立。按 <span class="btn">Run this query</span> 繼續。</div>
 </div></div>
 <div class="note see"><b>✅ 完成的樣子</b>下方結果顯示 <b>Success. No rows returned</b>。</div>
+<div class="step"><div class="num">4</div><div class="body">
+  <p><b>要和同事共用看板的話</b>（只有自己用可以跳過）：再按一次 <span class="btn">+ New query</span>，貼上下面這段，按 <span class="btn">Run</span>。</p>
+  <div class="copy sql"><code id="sql-shared">讀取中…</code><button type="button" data-copy-from="prev">複製</button></div>
+  <p><small>這段來自 <code>supabase/shared.sql</code>，一定要在上面那段之後執行。之後在看板上方按「共用」就能邀請同事。</small></p>
+</div></div>
 
 <!-- ============ 6 ============ -->
 <h2 id="s6"><span class="part-head">6. 設定登入 <span class="tag">約 2 分鐘</span></span></h2>
@@ -510,6 +515,7 @@ async function loadSql(id, path) {
 }
 loadSql('sql-schema', 'supabase/schema.sql');
 loadSql('sql-inbox', 'supabase/inbox.sql');
+loadSql('sql-shared', 'supabase/shared.sql');
 
 // 複製按鈕
 for (const b of document.querySelectorAll('.copy button')) {

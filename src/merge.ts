@@ -9,6 +9,8 @@
  * another list vanishing from both.
  */
 
+import { docName } from './docids.ts'
+
 type Json = unknown
 type Obj = Record<string, Json>
 
@@ -85,7 +87,7 @@ export function merge3(base: Json, local: Json, remote: Json): Json {
 /** Merges a stored document (as JSON text, without `_rev`); a list's cards are kept in step with its cardIds. */
 export function mergeDoc(id: string, base: string | undefined, local: string, remote: string): string {
   const merged = merge3(base === undefined ? undefined : JSON.parse(base), JSON.parse(local), JSON.parse(remote)) as Obj
-  if (id.startsWith('list-') && isObj(merged.list) && Array.isArray(merged.list.cardIds) && Array.isArray(merged.cards)) {
+  if (docName(id).startsWith('list-') && isObj(merged.list) && Array.isArray(merged.list.cardIds) && Array.isArray(merged.cards)) {
     const cards = new Map((merged.cards as Obj[]).map((c) => [c.id as string, c]))
     const cardIds = (merged.list.cardIds as string[]).filter((c) => cards.has(c))
     merged.list = { ...merged.list, cardIds }

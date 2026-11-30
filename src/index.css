@@ -3764,6 +3764,59 @@ input.full {
   color: var(--danger);
 }
 
+/* ---------- shared projects (ShareDialog, 指派給我) ---------- */
+.glass-btn.assigned-me.on {
+  background: #fff;
+  color: #111827;
+}
+.share-avatars {
+  display: inline-flex;
+  align-items: center;
+}
+.share-avatars .avatar {
+  margin-left: -6px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+.share-avatars .avatar:first-child {
+  margin-left: 0;
+}
+.readonly-banner {
+  margin: 0 0 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 0.9em;
+  backdrop-filter: blur(var(--blur));
+}
+.share-dialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.share-member {
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.share-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-notes {
+  padding-left: 18px;
+  margin: 8px 0 14px;
+}
+.invite-link input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85em;
+}
+.board-tile strong svg {
+  vertical-align: -2px;
+
 /* ---------- extension tabs (擴充分頁) ---------- */
 .top-btn.active {
   background: var(--accent);

@@ -6,6 +6,8 @@ import { Undo2, Archive, CheckSquare, MessageSquare, Palette, Tag, Trash2, Users
 import { COVER_COLORS, labelStyle, softPreview } from '../theme'
 import { Avatar, InlineEdit } from './common'
 import { ConfirmButton } from './controls'
+import { useMembersContext } from '../projects'
+import { isReadOnlyBoard } from '../store'
 
 interface Props {
   state: AppState
@@ -30,6 +32,12 @@ export function CardModal({ state, board, card, dispatch, onClose }: Props) {
       ? state.lists[card.homeListId]
       : undefined
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v])
+  // Shared project cards are assigned to the project's members; own boards use the user's name tags.
+  const members = useMembersContext()
+  const pickable = members.forBoard(board)
+  // Name tags put on before the board was shared stay visible (and can be taken off) until replaced.
+  const others = members.all.filter((m) => card.memberIds.includes(m.id) && !pickable.some((p) => p.id === m.id))
+  const readOnly = isReadOnlyBoard(board)
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
@@ -156,15 +164,18 @@ export function CardModal({ state, board, card, dispatch, onClose }: Props) {
                 <Users size={15} /> 成員
               </h4>
               <div className="chips">
-                {state.members.map((m) => (
+                {[...pickable, ...others].map((m) => (
                   <button
                     key={m.id}
                     className={'member-toggle' + (card.memberIds.includes(m.id) ? ' on' : '')}
+                    disabled={readOnly}
                     onClick={() => update({ memberIds: toggle(card.memberIds, m.id) })}
                   >
                     <Avatar member={m} size={22} /> {m.name}
+                    {m.id === members.meFor(board) && board.projectId ? '（我）' : ''}
                   </button>
                 ))}
+                {board.projectId && pickable.length <= 1 && <span className="muted small">用看板上方的「成員」邀請同事後，就能指派給他們。</span>}
               </div>
             </section>
 
@@ -274,7 +285,7 @@ export function CardModal({ state, board, card, dispatch, onClose }: Props) {
                 onSubmit={(e) => {
                   e.preventDefault()
                   if (!comment.trim()) return
-                  dispatch({ type: 'addComment', cardId: card.id, text: comment.trim() })
+                  dispatch({ type: 'addComment', cardId: card.id, text: comment.trim(), memberId: members.meFor(board) })
                   setComment('')
                 }}
               >
@@ -282,7 +293,7 @@ export function CardModal({ state, board, card, dispatch, onClose }: Props) {
                 <button className="btn primary">送出</button>
               </form>
               {[...card.comments].reverse().map((c) => {
-                const m = state.members.find((x) => x.id === c.memberId)
+                const m = members.all.find((x) => x.id === c.memberId)
                 return (
                   <div key={c.id} className="comment">
                     {m && <Avatar member={m} size={24} />}

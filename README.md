@@ -40,6 +40,7 @@ npm run lint
 | **連接 Beamup** | 在 Beamup（thought-task-entry）新增的待辦，自動變成雙層模式上方「待辦」清單的卡片（高優先進「急件」），修改、完成也會同步；設定方式見 [DEPLOY.md](DEPLOY.md#連接-beamup在-beamup-打待辦直接進上方待辦清單) |
 | **完成與年度回顧** | 卡片打勾完成後離開清單，收進清單底部的「已完成」（可展開、可改回未完成），並自動記下完成日；時間軸可切換「計畫」（開始日→到期日）或「實際」（建立→完成）；「回顧」分頁與首頁的「年度回顧」依月份列出每年完成的卡片、各專案完成數與準時率 |
 | **行事曆同步** | 連接 Google 日曆、Outlook、iCloud：有日期的卡片 ↔ 行程雙向同步（新增、修改、完成加 ✓、刪除），行事曆上 90 天內的行程變成上方「行事曆」清單的卡片；Beamup 的行程也能經由 Mothership 寫進行事曆；不開 App 時雲端每 5 分鐘同步一次；設定見 [DEPLOY.md](DEPLOY.md#連接行事曆googleoutlookicloud-雙向同步) |
+| **共用專案** | 自架（Supabase）版可以把看板轉成共用專案，用邀請連結請同事加入；分擁有者、成員、檢視者三種角色，卡片可指派給專案成員，篩選列有「指派給我」；其他看板仍只有自己看得到。設定見 [DEPLOY.md](DEPLOY.md#共用專案和同事一起用同一個看板) |
 | **擴充分頁** | 每個人在「設定 → 擴充分頁」自己決定要不要開，設定跟著帳號同步，預設關閉。**Folio**：填自己的 Folio 網址後，上方多一個 Folio 按鈕，在 Mothership 裡直接用 Folio 筆記（另有「在新視窗開啟」）。**公司行事曆**：連不到的公司行事曆（例如要 VPN 的 Exchange）由 iPhone 捷徑定時送過來，唯讀列出接下來 3 週；設定見 [DEPLOY.md](DEPLOY.md#公司行事曆分頁唯讀由-iphone-送過來) |
 | **垃圾桶** | 刪除的卡片（含刪除清單、看板時一起刪掉的）保留 30 天，可救回原清單（清單不在了就放進上方「待辦」）或永久刪除；入口在首頁底部與看板「設定」 |
 | **看板範本** | 新增看板時可選空白、年度專案（每個專案一個清單）或待辦／進行中／完成 |
@@ -52,7 +53,9 @@ src/
   store.ts              reducer + actions + localStorage 持久化 + 篩選/日期工具
   dnd.ts                共用的拖放狀態與放置邏輯
   sync.ts               雲端同步（每個看板／清單一份文件，逐文件合併；後端是 claude.ai artifact db 或 Supabase）
-  supabase.ts           Supabase 連線與資料表介面（自架網站用）
+  supabase.ts           Supabase 連線與資料表介面（自架網站用；個人的 user_docs 與共用專案的 project_docs）
+  docids.ts             文件名稱：個人的 board-/list-，共用專案的 p/<專案>/board-、p/<專案>/list-
+  projects.ts           共用專案：成員與角色、邀請連結、加入、卡片可指派的成員
   inbox.ts              接收 Beamup 送來的待辦
   extensions.ts         擴充分頁（Folio 等）的預設值與網址檢查
   companyCalendar.ts    公司行事曆分頁（讀 supabase/company-calendar.sql 的資料、連接碼）；companyEvents.ts 解析與分天
@@ -70,6 +73,7 @@ src/
     AlienHero.tsx       首頁的外星人舞台、養成狀態與換角色／配件
     AuthGate.tsx        自架網站的登入畫面（Email＋密碼、Email 連結）
     TrashModal.tsx      垃圾桶
+    ShareDialog.tsx     共用與成員：轉成共用專案、邀請連結、角色、離開／刪除
     CalendarConnect.tsx 行事曆同步設定
     DataTransfer.tsx    備份與搬家（複製全部資料／貼上匯入）
     BeamupConnect.tsx   產生 Beamup 連接碼

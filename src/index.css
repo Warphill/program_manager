@@ -2063,6 +2063,15 @@ input.full {
   height: 8px;
   border-radius: 2px;
 }
+.pinned-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  align-self: flex-start;
+  font-size: max(11px, 0.74em);
+  font-weight: 600;
+  color: var(--muted);
+}
 .source-chip {
   display: inline-flex;
   align-items: center;

@@ -2,12 +2,12 @@ import { useState } from 'react'
 import type { AppState, Board, Card } from '../types'
 import type { Action } from '../store'
 import { doneDate, formatDate, uid } from '../store'
-import { Undo2, Archive, CheckSquare, MessageSquare, Palette, Tag, Trash2, Users, X, AlignLeft, CalendarDays, ChevronRight, Type } from 'lucide-react'
+import { Undo2, Archive, CheckSquare, MessageSquare, Palette, Tag, Trash2, Users, X, AlignLeft, PinOff, CalendarDays, ChevronRight, Type } from 'lucide-react'
 import { COVER_COLORS, labelStyle, softPreview } from '../theme'
 import { Avatar, InlineEdit } from './common'
 import { ConfirmButton } from './controls'
 import { useMembersContext } from '../projects'
-import { isReadOnlyBoard } from '../store'
+import { isReadOnlyBoard, pinnedIn } from '../store'
 import { GrabitAttachments } from './GrabitAttachments'
 
 interface Props {
@@ -63,6 +63,16 @@ export function CardModal({ state, board, card, dispatch, onClose }: Props) {
                 onClick={() => dispatch({ type: 'moveCard', cardId: card.id, toListId: homeList.id, toIndex: Infinity })}
               >
                 <Undo2 size={16} />
+              </button>
+            )}
+            {pinnedIn(state, card.id) && (
+              <button
+                className="round-btn"
+                title="從上方清單拿掉（卡片還在專案裡）"
+                aria-label="從上方清單拿掉"
+                onClick={() => dispatch({ type: 'unpinCard', cardId: card.id })}
+              >
+                <PinOff size={16} />
               </button>
             )}
             <button className="round-btn" title="封存" aria-label="封存" onClick={() => update({ archived: true })}>

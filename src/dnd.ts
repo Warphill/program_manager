@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AppState, Card, Filter, ID } from './types'
 import type { Action } from './store'
-import { matchesFilter } from './store'
+import { isSharedCard, matchesFilter, projectOfList } from './store'
 
 /** `height` is the dragged card's height, so its placeholder takes exactly its room. */
-export type Drag = { kind: 'card'; id: ID; height?: number } | { kind: 'list'; id: ID } | null
+/** `from`: the list the card was picked up from. */
+export type Drag = { kind: 'card'; id: ID; height?: number; from?: ID } | { kind: 'list'; id: ID } | null
 export interface DropTarget {
   listId: ID
   /** Card slot in the list's visible cards; -1 when a list is dragged over this list. */
@@ -38,33 +39,61 @@ export function useDnd() {
 }
 export type Dnd = ReturnType<typeof useDnd>
 
-/** Open cards shown in a list; done cards move to the list's collapsed 已完成 section. */
+/** Shared cards pinned to a top list (see List.pins) that still exist in their project. */
+function pinned(state: AppState, listId: ID): { card: Card; before: ID | null }[] {
+  return (state.lists[listId].pins ?? [])
+    .map((p) => ({ card: state.cards[p.id], before: p.before }))
+    .filter((p) => p.card && !p.card.archived && state.lists[p.card.listId]?.cardIds.includes(p.card.id) && isSharedCard(state, p.card))
+}
+
+/** Open cards shown in a list; done cards move to the list's collapsed 已完成 section. Top lists also show their pinned shared cards. */
 export function visibleCards(state: AppState, listId: ID, filter: Filter): Card[] {
-  return state.lists[listId].cardIds
+  const own = state.lists[listId].cardIds
     .map((id) => state.cards[id])
     .filter((c) => !c.archived && !c.completed && matchesFilter(c, filter))
+  const pins = pinned(state, listId)
+  if (!pins.length) return own
+  // Each pinned card goes before the card it was dropped in front of (or at the end, when that one is gone).
+  const all = own.map((c) => c.id)
+  for (const p of pins) {
+    const at = p.before ? all.indexOf(p.before) : -1
+    if (at >= 0) all.splice(at, 0, p.card.id)
+    else all.push(p.card.id)
+  }
+  const shown = new Set(pins.filter((p) => !p.card.completed && matchesFilter(p.card, filter)).map((p) => p.card.id))
+  const ownIds = new Set(own.map((c) => c.id))
+  return all.filter((id) => ownIds.has(id) || shown.has(id)).map((id) => state.cards[id])
 }
 
 export function doneCards(state: AppState, listId: ID, filter: Filter): Card[] {
-  return state.lists[listId].cardIds
+  const own = state.lists[listId].cardIds
     .map((id) => state.cards[id])
     .filter((c) => !c.archived && c.completed && matchesFilter(c, filter))
+  return [...own, ...pinned(state, listId).map((p) => p.card).filter((c) => c.completed && matchesFilter(c, filter))]
 }
 
 /** Drop the dragged card at the current drop target, mapping the visible index back to the full list. */
 export function dropCard(state: AppState, filter: Filter, dnd: Dnd, dispatch: (a: Action) => void) {
   const { drag, dropTarget } = dnd
   if (drag?.kind !== 'card' || !dropTarget) return
+  const card = state.cards[drag.id]
+  if (!card) return
   const visible = visibleCards(state, dropTarget.listId, filter).map((c) => c.id)
-  let anchor: ID | undefined
-  for (let i = dropTarget.index; i < visible.length; i++) {
-    if (visible[i] !== drag.id) {
-      anchor = visible[i]
-      break
-    }
+  const after = visible.slice(dropTarget.index).filter((id) => id !== drag.id)
+  const ownIds = state.lists[dropTarget.listId].cardIds
+  // A shared project's card dropped on a top list: shown there for this user, it stays in its project.
+  if (isSharedCard(state, card) && state.boards[state.focusBoardId]?.listIds.includes(dropTarget.listId)) {
+    dispatch({ type: 'pinCard', cardId: drag.id, listId: dropTarget.listId, before: after[0] ?? null })
+    dnd.setLanded(drag.id)
+    return
   }
-  const rest = state.lists[dropTarget.listId].cardIds.filter((c) => c !== drag.id)
+  // Pinned shared cards aren't part of the list itself; place the card before the next card that is.
+  const anchor = after.find((id) => ownIds.includes(id))
+  const rest = ownIds.filter((c) => c !== drag.id)
   dispatch({ type: 'moveCard', cardId: drag.id, toListId: dropTarget.listId, toIndex: anchor ? rest.indexOf(anchor) : Infinity })
+  // A pinned shared card dragged from the top back down into its project: no longer shown on top.
+  if (drag.from && drag.from !== card.listId && isSharedCard(state, card) && projectOfList(state, dropTarget.listId) === projectOfList(state, card.listId))
+    dispatch({ type: 'unpinCard', cardId: drag.id })
   dnd.setLanded(drag.id)
 }
 

@@ -32,7 +32,7 @@ import {
 } from 'lucide-react'
 import type { Board, BoardBackground, ExtensionKind, Filter, ID, ViewKind } from './types'
 import { datedCards } from './views/companyCards'
-import { BOARD_TEMPLATES, LABEL_COLORS, cardBoard, doneDate, emptyFilter, useAppStore } from './store'
+import { BOARD_TEMPLATES, LABEL_COLORS, assignedCards, cardBoard, doneDate, emptyFilter, useAppStore } from './store'
 import type { Action } from './store'
 import { BACKGROUND_PRESETS, backgroundCss, defaultBackground, labelStyle, themeVars } from './theme'
 import { Avatar, BrandMark, InlineEdit } from './components/common'
@@ -87,6 +87,14 @@ export default function App({ account }: { account: Account | null }) {
   const projects = useProjects(account?.id)
   const members = useMembers(state, projects)
   const [shareOpen, setShareOpen] = useState(false)
+
+  // Shared cards newly assigned to this user show up once in the top 待辦 list (after the cloud copy has
+  // loaded, so cards already handled on another device aren't put back).
+  const assignedIds = projects.me && sync.status === 'synced' ? assignedCards(state, projects.me).map((c) => c.id) : []
+  const unseen = assignedIds.filter((id) => !state.assignedSeen?.includes(id)).join(',')
+  useEffect(() => {
+    if (unseen) dispatch({ type: 'seeAssigned', cardIds: unseen.split(',') })
+  }, [unseen, dispatch])
   const [joinNotice, setJoinNotice] = useState<{ ok: boolean; message: string } | null>(null)
 
   // An invite link opened before signing in (projects.ts capturePendingJoin): join once signed in.
@@ -370,7 +378,6 @@ export default function App({ account }: { account: Account | null }) {
             setFilter={setFilter}
           />
 
-          {isSplit && <AssignedToMe state={state} openCard={setOpenCardId} compact />}
           {isSplit ? (
             <SplitView state={state} filter={filter} dispatch={dispatch} openCard={setOpenCardId} openBoard={(id) => setBoardId(id)} />
           ) : (

@@ -64,3 +64,17 @@ export function eventsByDay(events: CompanyEvent[], from: string, days: number):
   }
   return out
 }
+
+function ymd(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Whole weeks (Sunday to Saturday) covering the month that is `offset` months from `today`'s month. */
+export function monthDays(today: Date, offset: number): { year: number; month: number; days: string[] } {
+  const first = new Date(today.getFullYear(), today.getMonth() + offset, 1)
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0)
+  const start = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay())
+  const count = Math.ceil((first.getDay() + last.getDate()) / 7) * 7
+  const days = Array.from({ length: count }, (_, i) => ymd(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)))
+  return { year: first.getFullYear(), month: first.getMonth() + 1, days }
+}

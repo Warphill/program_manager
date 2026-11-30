@@ -4,8 +4,9 @@
 -- For company calendars Mothership's cloud can't reach (e.g. an Exchange server inside the company network),
 -- the person's iPhone sends the events instead: a Shortcuts automation reads the next weeks from the phone's
 -- calendar a few times a day and posts them to company_calendar_push() with a private connection code that
--- Mothership generates (設定 › 擴充分頁 › 公司行事曆). Each push replaces that person's whole snapshot, so
--- events deleted or moved at work disappear here too. Nothing is ever written back to the company calendar.
+-- Mothership generates (設定 › 擴充分頁 › 公司行事曆). Each push replaces that person's upcoming events, so
+-- events deleted or moved at work disappear here too; events that already ended are kept for 62 days, so the
+-- month view still shows the earlier part of the month (the phone only sends what is still to come). Nothing is ever written back to the company calendar.
 
 create table if not exists public.company_calendar_keys (
   user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
@@ -56,6 +57,20 @@ create policy "delete own events" on public.company_calendar
 -- p_events: a JSON array of { title, start, end, allDay, location, calendar }, that array as a JSON string, or
 -- text with one such JSON object per line (what the ready-made Shortcut sends). Only those fields are kept, and
 -- only for the calendars the person ticked.
+-- An event's start/end as a time, or null when it can't be read.
+create or replace function public.company_calendar_ts(v text)
+returns timestamptz
+language plpgsql
+stable
+set search_path = public
+as $$
+begin
+  return v::timestamptz;
+exception when others then
+  return null;
+end;
+$$;
+
 create or replace function public.company_calendar_push(p_key text, p_events jsonb)
 returns jsonb
 language plpgsql
@@ -114,6 +129,14 @@ begin
     from jsonb_array_elements(evs) e
     where jsonb_typeof(e) = 'object'
       and (coalesce(e ->> 'calendar', '') = '' or left(e ->> 'calendar', 200) = any (coalesce(wanted, '{}')));
+  -- Keep what already ended (the phone no longer sends it), unless the new push has the same event.
+  select kept || coalesce(jsonb_agg(o), '[]'::jsonb)
+    into kept
+    from public.company_calendar c, jsonb_array_elements(c.events) o
+    where c.user_id = owner
+      and coalesce(public.company_calendar_ts(o ->> 'end'), public.company_calendar_ts(o ->> 'start')) < now()
+      and public.company_calendar_ts(o ->> 'start') > now() - interval '62 days'
+      and not kept @> jsonb_build_array(o);
   insert into public.company_calendar (user_id, events, seen, received_at) values (owner, kept, names, now())
     on conflict (user_id) do update set events = excluded.events, seen = excluded.seen, received_at = excluded.received_at;
   return jsonb_build_object('ok', true, 'count', jsonb_array_length(kept), 'calendars', to_jsonb(names));

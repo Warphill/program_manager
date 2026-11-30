@@ -3888,53 +3888,122 @@ input.full {
   overflow-y: auto;
   padding: 16px;
   width: 100%;
-  max-width: 760px;
+  max-width: 1200px;
   margin: 0 auto;
   color: var(--text);
 }
-.company-day {
-  background: var(--surface);
+.company-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.company-hint span {
+  flex: 1;
+}
+.company-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 10px 14px;
+  overflow: hidden;
   margin-bottom: 10px;
 }
-.company-day.today {
-  border-color: var(--accent);
-}
-.company-day h4 {
-  margin: 0 0 6px;
-  font-size: 0.95em;
-}
-.company-day ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.company-day li {
-  display: flex;
-  gap: 12px;
-  padding: 5px 0;
-  border-top: 1px solid var(--border);
-}
-.company-day li:first-child {
-  border-top: 0;
-}
-.company-time {
-  flex: 0 0 96px;
+.company-grid-head {
+  background: var(--surface-2);
+  text-align: center;
+  font-size: 0.8em;
+  font-weight: 600;
+  padding: 6px 0;
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
-.company-what {
+.company-cell {
+  background: var(--surface);
+  min-height: 104px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
-.company-what .small {
-  display: inline-flex;
+.company-cell.past {
+  background: var(--surface-2);
+  opacity: 0.7;
+}
+.company-cell.today .company-date {
+  color: var(--accent);
+  font-weight: 700;
+}
+.company-date {
+  font-size: 0.82em;
+  color: var(--muted);
+}
+.company-dow {
+  display: none;
+}
+.company-event {
+  font-size: 0.78em;
+  line-height: 1.3;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  overflow: hidden;
+}
+.company-event.all-day {
+  background: var(--accent);
+  color: #fff;
+  border-left-color: transparent;
+}
+.company-time {
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+  opacity: 0.8;
+}
+.company-what {
+  font-weight: 500;
+  word-break: break-word;
+}
+.company-loc {
+  display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Phones: one day per row, empty days hidden, like an agenda. */
+@media (max-width: 640px) {
+  .company-grid {
+    grid-template-columns: 1fr;
+  }
+  .company-grid-head,
+  .company-cell.empty {
+    display: none;
+  }
+  .company-cell {
+    min-height: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .company-date {
+    flex: 0 0 100%;
+  }
+  .company-dow {
+    display: inline;
+  }
+  .company-event {
+    flex: 1 1 100%;
+    font-size: 0.9em;
+  }
 }
 .ext-page .ext-host {
   flex-shrink: 1;
@@ -4066,4 +4135,26 @@ input.full {
   border-radius: 8px;
   background: #fff;
   padding: 6px;
+}
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.top-nav .top-btn {
+  background: transparent;
+}
+.top-nav .top-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+.on-board .top-nav .top-btn {
+  background: transparent;
+  color: #fff;
+}
+.on-board .top-nav .top-btn.active {
+  background: rgba(255, 255, 255, 0.92);
+  color: #111827;
 }

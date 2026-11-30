@@ -155,6 +155,8 @@ export default function App({ account }: { account: Account | null }) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   // #company-calendar (the QR code on 設定 › 擴充分頁 › 公司行事曆) opens that settings page straight away.
   const [linkedPage] = useState(() => (window.location.hash === '#company-calendar' ? ('company' as const) : undefined))
+  /** Settings page to open on: from the QR link, or the company calendar tab's "go pick calendars" button. */
+  const [settingsPage, setSettingsPage] = useState<'company' | undefined>(linkedPage)
   const [appearanceOpen, setAppearanceOpen] = useState(!!linkedPage)
   useEffect(() => {
     if (linkedPage) history.replaceState(null, '', window.location.pathname + window.location.search)
@@ -214,51 +216,44 @@ export default function App({ account }: { account: Account | null }) {
           </span>
           <span className="brand-text">Mothership</span>
         </button>
-        {board && (
-          <>
-            <button className="icon-btn" title="所有看板" onClick={() => setBoardId(null)}>
-              <House size={17} />
-            </button>
-            <select className="board-switch" value={board.id} onChange={(e) => setBoardId(e.target.value)}>
-              <option value={state.focusBoardId}>⬒ 雙層模式</option>
-              {state.boardOrder.map((id) => (
-                <option key={id} value={id}>
-                  {state.boards[id].title}
-                </option>
-              ))}
-            </select>
-          </>
-        )}
-        <span className="spacer" />
-        {folio && (
-          <button
-            className={'top-btn' + (showFolio ? ' active' : '')}
-            aria-pressed={showFolio}
-            title={showFolio ? '回到剛剛的畫面' : '打開 Folio'}
-            onClick={() => (showFolio ? setExt(null) : openFolio())}
-          >
-            <NotebookPen size={16} /> <span className="btn-label">Folio</span>
+        {/* Where to go: always the same buttons in the same order, so they never jump around. */}
+        <nav className="top-nav" aria-label="切換畫面">
+          <button className={'top-btn' + (!board && !showExt ? ' active' : '')} aria-pressed={!board && !showExt} title="所有看板" onClick={() => setBoardId(null)}>
+            <House size={16} /> <span className="btn-label">看板</span>
           </button>
-        )}
-        {companyOn && (
-          <button
-            className={'top-btn' + (showCompany ? ' active' : '')}
-            aria-pressed={showCompany}
-            title={showCompany ? '回到剛剛的畫面' : '打開公司行事曆'}
-            onClick={() => {
-              if (showCompany) return setExt(null)
-              setExt('companyCalendar')
-              setCompanyLoaded(true)
-            }}
-          >
-            <Building2 size={16} /> <span className="btn-label">公司行事曆</span>
-          </button>
-        )}
-        {(!isSplit || showExt) && (
-          <button className="top-btn" onClick={() => setBoardId(state.focusBoardId)}>
+          <button className={'top-btn' + (isSplit && !showExt ? ' active' : '')} aria-pressed={isSplit && !showExt} title="雙層模式" onClick={() => setBoardId(state.focusBoardId)}>
             <Rows2 size={16} /> <span className="btn-label">雙層模式</span>
           </button>
+          {folio && (
+            <button className={'top-btn' + (showFolio ? ' active' : '')} aria-pressed={showFolio} title="Folio 筆記" onClick={openFolio}>
+              <NotebookPen size={16} /> <span className="btn-label">Folio</span>
+            </button>
+          )}
+          {companyOn && (
+            <button
+              className={'top-btn' + (showCompany ? ' active' : '')}
+              aria-pressed={showCompany}
+              title="公司行事曆"
+              onClick={() => {
+                setExt('companyCalendar')
+                setCompanyLoaded(true)
+              }}
+            >
+              <Building2 size={16} /> <span className="btn-label">公司行事曆</span>
+            </button>
+          )}
+        </nav>
+        {board && !showExt && (
+          <select className="board-switch" value={board.id} onChange={(e) => setBoardId(e.target.value)} title="切換看板">
+            <option value={state.focusBoardId}>⬒ 雙層模式</option>
+            {state.boardOrder.map((id) => (
+              <option key={id} value={id}>
+                {state.boards[id].title}
+              </option>
+            ))}
+          </select>
         )}
+        <span className="spacer" />
         <button className="top-btn" onClick={() => setAppearanceOpen(true)}>
           <Settings size={16} /> <span className="btn-label">設定</span>
         </button>
@@ -272,7 +267,14 @@ export default function App({ account }: { account: Account | null }) {
       </header>
 
       {folio && folioLoaded && <FolioView url={folio} hidden={!showFolio} />}
-      {account && companyOn && companyLoaded && <CompanyCalendarView userId={account.id} hidden={!showCompany} />}
+      {account && companyOn && companyLoaded && <CompanyCalendarView
+          userId={account.id}
+          hidden={!showCompany}
+          onSetup={() => {
+            setSettingsPage('company')
+            setAppearanceOpen(true)
+          }}
+        />}
       {showExt ? null : !board && reviewAll ? (
         <main className="home review-page">
           <button className="btn" onClick={() => setReviewAll(false)}>
@@ -437,7 +439,10 @@ export default function App({ account }: { account: Account | null }) {
         />
       )}
       {trashOpen && <TrashModal state={state} dispatch={dispatch} onClose={() => setTrashOpen(false)} />}
-      {appearanceOpen && <AppearancePanel state={state} dispatch={dispatch} onClose={() => setAppearanceOpen(false)} userId={account?.id} calendar={calendar} initialPage={linkedPage} onOpenBoard={(id) => {
+      {appearanceOpen && <AppearancePanel state={state} dispatch={dispatch} onClose={() => {
+        setAppearanceOpen(false)
+        setSettingsPage(undefined)
+      }} userId={account?.id} calendar={calendar} initialPage={settingsPage} onOpenBoard={(id) => {
         setAppearanceOpen(false)
         setBoardId(id)
       }} />}

@@ -159,6 +159,19 @@ export interface TrashItem {
   deletedAt: string
 }
 
+/**
+ * Extension tabs (擴充分頁): optional tabs each person turns on for themselves in 設定 → 擴充分頁.
+ * Stored with the rest of this person's data, so the choice follows them to every device.
+ */
+export interface Extensions {
+  /** Folio notebook (antony910911/folio), embedded from the person's own Folio address. */
+  folio: { enabled: boolean; url: string }
+  /** Read-only company calendar sent from the person's iPhone (supabase/company-calendar.sql). */
+  companyCalendar: { enabled: boolean }
+}
+
+export type ExtensionKind = keyof Extensions
+
 export interface AppState {
   theme: Theme
   pet: PetState
@@ -174,6 +187,8 @@ export interface AppState {
   trash: TrashItem[]
   /** Project cards move to the top 進行中 list on their start date (start dates from `since` on). */
   automation?: { startToDoing: boolean; since: string }
+  /** Missing until the person first opens 設定 → 擴充分頁; every tab is off by default. */
+  extensions?: Extensions
 }
 
 export type ViewKind = 'board' | 'table' | 'calendar' | 'timeline' | 'dashboard' | 'review'

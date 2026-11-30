@@ -1,5 +1,6 @@
 import { useEffect, useReducer } from 'react'
-import type { AppState, Board, BoardBackground, Card, Filter, ID, List, Member, PetState, Theme, TrashItem } from './types'
+import type { AppState, Board, BoardBackground, Card, ExtensionKind, Extensions, Filter, ID, List, Member, PetState, Theme, TrashItem } from './types'
+import { defaultExtensions } from './extensions'
 import { checkUnlocks, gain as petGain, visit as petVisit } from './alien/pet'
 import { BACKGROUND_PRESETS, COVER_COLORS, defaultBackground, defaultTheme } from './theme'
 
@@ -199,6 +200,7 @@ export type Action =
   | { type: 'addBoard'; title: string; background: BoardBackground; lists: string[] }
   | { type: 'setBoardBackground'; boardId: ID; patch: Partial<BoardBackground> }
   | { type: 'setTheme'; patch: Partial<Theme> }
+  | { type: 'setExtension'; kind: ExtensionKind; patch: Partial<Extensions[ExtensionKind]> }
   | { type: 'addMember'; name: string; color: string }
   | { type: 'updateMember'; memberId: ID; patch: Partial<Member> }
   | { type: 'deleteMember'; memberId: ID }
@@ -532,6 +534,10 @@ function baseReducer(s: AppState, a: Action): AppState {
     case 'setAutomation':
       // Turning it on counts start dates from today, so it doesn't pull up every card that started long ago.
       return { ...s, automation: { startToDoing: a.startToDoing, since: a.startToDoing ? today() : (s.automation?.since ?? today()) } }
+    case 'setExtension': {
+      const ext = s.extensions ?? defaultExtensions()
+      return { ...s, extensions: { ...ext, [a.kind]: { ...ext[a.kind], ...a.patch } } }
+    }
     case 'reset': {
       // Every card goes to the trash first, so a reset by mistake can be undone for TRASH_DAYS.
       // Shared projects belong to everyone in them and are kept as they are.
@@ -544,7 +550,7 @@ function baseReducer(s: AppState, a: Action): AppState {
             if (card) trashed.push(trashItem(card, s.lists[lid].title, board.title))
           }
       }
-      return keepShared(s, { ...seed(), theme: s.theme, pet: s.pet, automation: s.automation, trash: [...trashed, ...s.trash] })
+      return keepShared(s, { ...seed(), theme: s.theme, pet: s.pet, automation: s.automation, extensions: s.extensions, trash: [...trashed, ...s.trash] })
     }
     case 'petVisit': {
       const pet = structuredClone(s.pet)

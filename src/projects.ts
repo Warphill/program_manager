@@ -240,6 +240,11 @@ export interface Members {
   meFor: (board: Board | undefined) => ID
   /** Every id that means "me", for the 指派給我 filter. */
   meIds: ID[]
+  /**
+   * People to filter by across all boards (雙層模式): like `all`, but this user once. Their own "me" tag and
+   * their account are the same person, so picking that one avatar filters by both.
+   */
+  everyone: Member[]
   /** This user, with the name and color others see in shared projects when one is set. */
   me: Member | undefined
   /** Name tags from before accounts (state.members other than "me"): only on this user's own data. */
@@ -257,8 +262,10 @@ export function useMembers(state: AppState, { projects, me, profile }: Projects)
     const tags = own.filter((m) => m.id !== state.currentMemberId)
     const forBoard = (board: Board | undefined) =>
       board?.projectId ? (projects[board.projectId]?.members ?? []).map(asMember) : own
+    const others = [...shared.values()].filter((m) => m.id !== me && !own.some((o) => o.id === m.id))
     return {
       all: [...own, ...shared.values()],
+      everyone: [...own, ...others],
       forBoard,
       meFor: (board) => (board?.projectId && me ? me : state.currentMemberId),
       meIds: me ? [state.currentMemberId, me] : [state.currentMemberId],
@@ -268,6 +275,6 @@ export function useMembers(state: AppState, { projects, me, profile }: Projects)
   }, [projects, me, profile, state.members, state.currentMemberId])
 }
 
-export const MembersContext = createContext<Members>({ all: [], forBoard: () => [], meFor: () => '', meIds: [], me: undefined, tags: [] })
+export const MembersContext = createContext<Members>({ all: [], everyone: [], forBoard: () => [], meFor: () => '', meIds: [], me: undefined, tags: [] })
 /** Members as provided by App (see useMembers). */
 export const useMembersContext = () => useContext(MembersContext)

@@ -200,6 +200,7 @@ export type Action =
   | { type: 'addBoard'; title: string; background: BoardBackground; lists: string[] }
   | { type: 'setBoardBackground'; boardId: ID; patch: Partial<BoardBackground> }
   | { type: 'setTheme'; patch: Partial<Theme> }
+  | { type: 'setTabs'; tabs: NonNullable<AppState['tabs']> }
   | { type: 'setExtension'; kind: ExtensionKind; patch: Partial<Extensions[ExtensionKind]> }
   | { type: 'addMember'; name: string; color: string }
   | { type: 'updateMember'; memberId: ID; patch: Partial<Member> }
@@ -477,8 +478,10 @@ function baseReducer(s: AppState, a: Action): AppState {
     }
     case 'moveCard': {
       const card = s.cards[a.cardId]
-      // Shared cards stay in their project, so every member keeps seeing them; own cards stay out of projects.
-      if (projectOfList(s, card.listId) !== projectOfList(s, a.toListId)) return s
+      // Shared cards stay in their project, so every member keeps seeing them (on top they are pinned instead,
+      // see pinCard). An own card may go into a shared project: from then on it belongs to the project.
+      const fromProject = projectOfList(s, card.listId)
+      if (fromProject && fromProject !== projectOfList(s, a.toListId)) return s
       const from = s.lists[card.listId]
       const lists = { ...s.lists, [from.id]: { ...from, cardIds: from.cardIds.filter((c) => c !== a.cardId) } }
       const to = lists[a.toListId]
@@ -571,6 +574,8 @@ function baseReducer(s: AppState, a: Action): AppState {
     case 'setAutomation':
       // Turning it on counts start dates from today, so it doesn't pull up every card that started long ago.
       return { ...s, automation: { startToDoing: a.startToDoing, since: a.startToDoing ? today() : (s.automation?.since ?? today()) } }
+    case 'setTabs':
+      return { ...s, tabs: a.tabs }
     case 'setExtension': {
       const ext = s.extensions ?? defaultExtensions()
       return { ...s, extensions: { ...ext, [a.kind]: { ...ext[a.kind], ...a.patch } } }

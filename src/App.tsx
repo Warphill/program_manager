@@ -52,7 +52,7 @@ import { ReviewView } from './views/ReviewView'
 import { SplitView } from './views/SplitView'
 import { FolioView } from './views/FolioView'
 import { CompanyCalendarView } from './views/CompanyCalendarView'
-import { extensionsOf, folioUrl } from './extensions'
+import { extensionsOf, folioUrl, tabOrder } from './extensions'
 import { useCloudSync } from './sync'
 import { useInbox } from './inbox'
 import { useCalendarSync } from './calendar'
@@ -225,32 +225,42 @@ export default function App({ account }: { account: Account | null }) {
           </span>
           <span className="brand-text">Mothership</span>
         </button>
-        {/* Where to go: always the same buttons in the same order, so they never jump around. */}
+        {/* Where to go: the person's own order (設定 › 上方的分頁 › 排列與顯示), never changing on its own. */}
         <nav className="top-nav" aria-label="切換畫面">
-          <button className={'top-btn' + (!board && !showExt ? ' active' : '')} aria-pressed={!board && !showExt} title="所有看板" onClick={() => setBoardId(null)}>
-            <House size={16} /> <span className="btn-label">看板</span>
-          </button>
-          <button className={'top-btn' + (isSplit && !showExt ? ' active' : '')} aria-pressed={isSplit && !showExt} title="雙層模式" onClick={() => setBoardId(state.focusBoardId)}>
-            <Rows2 size={16} /> <span className="btn-label">雙層模式</span>
-          </button>
-          {folio && (
-            <button className={'top-btn' + (showFolio ? ' active' : '')} aria-pressed={showFolio} title="Folio 筆記" onClick={openFolio}>
-              <NotebookPen size={16} /> <span className="btn-label">Folio</span>
-            </button>
-          )}
-          {companyOn && (
-            <button
-              className={'top-btn' + (showCompany ? ' active' : '')}
-              aria-pressed={showCompany}
-              title="公司行事曆"
-              onClick={() => {
-                setExt('companyCalendar')
-                setCompanyLoaded(true)
-              }}
-            >
-              <Building2 size={16} /> <span className="btn-label">公司行事曆</span>
-            </button>
-          )}
+          {tabOrder(state.tabs)
+            .filter((t) => !state.tabs?.hidden.includes(t))
+            .map((t) =>
+              t === 'home' ? (
+                <button key={t} className={'top-btn' + (!board && !showExt ? ' active' : '')} aria-pressed={!board && !showExt} title="所有看板" onClick={() => setBoardId(null)}>
+                  <House size={16} /> <span className="btn-label">看板</span>
+                </button>
+              ) : t === 'split' ? (
+                <button key={t} className={'top-btn' + (isSplit && !showExt ? ' active' : '')} aria-pressed={isSplit && !showExt} title="雙層模式" onClick={() => setBoardId(state.focusBoardId)}>
+                  <Rows2 size={16} /> <span className="btn-label">雙層模式</span>
+                </button>
+              ) : t === 'folio' ? (
+                folio && (
+                  <button key={t} className={'top-btn' + (showFolio ? ' active' : '')} aria-pressed={showFolio} title="Folio 筆記" onClick={openFolio}>
+                    <NotebookPen size={16} /> <span className="btn-label">Folio</span>
+                  </button>
+                )
+              ) : (
+                companyOn && (
+                  <button
+                    key={t}
+                    className={'top-btn' + (showCompany ? ' active' : '')}
+                    aria-pressed={showCompany}
+                    title="公司行事曆"
+                    onClick={() => {
+                      setExt('companyCalendar')
+                      setCompanyLoaded(true)
+                    }}
+                  >
+                    <Building2 size={16} /> <span className="btn-label">公司行事曆</span>
+                  </button>
+                )
+              ),
+            )}
         </nav>
         {board && !showExt && (
           <select className="board-switch" value={board.id} onChange={(e) => setBoardId(e.target.value)} title="切換看板">

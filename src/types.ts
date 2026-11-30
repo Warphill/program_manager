@@ -218,9 +218,14 @@ export interface AppState {
   automation?: { startToDoing: boolean; since: string }
   /** Missing until the person first opens 設定 → 擴充分頁; every tab is off by default. */
   extensions?: Extensions
+  /** The buttons at the top (看板, 雙層模式, Folio, 公司行事曆): their order, and which ones are hidden. */
+  tabs?: { order: TabId[]; hidden: TabId[] }
   /** Shared cards assigned to this user that were already put in the top 待辦 list once (not put there again). */
   assignedSeen?: ID[]
 }
+
+/** A button in the top bar. */
+export type TabId = 'home' | 'split' | 'folio' | 'company'
 
 export type ViewKind = 'board' | 'table' | 'calendar' | 'timeline' | 'dashboard' | 'review'
 

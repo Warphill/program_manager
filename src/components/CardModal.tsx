@@ -68,8 +68,8 @@ export function CardModal({ state, board, card, dispatch, onClose }: Props) {
             {pinnedIn(state, card.id) && (
               <button
                 className="round-btn"
-                title="從上方清單拿掉（卡片還在專案裡）"
-                aria-label="從上方清單拿掉"
+                title={`移回專案「${state.lists[card.listId]?.title ?? ''}」`}
+                aria-label="移回專案"
                 onClick={() => dispatch({ type: 'unpinCard', cardId: card.id })}
               >
                 <PinOff size={16} />

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Braces,
   Building2,
   CalendarDays,
@@ -24,7 +27,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import type { AppState, Theme } from '../types'
+import type { AppState, TabId, Theme } from '../types'
 import type { Action } from '../store'
 import { ACCENT_SWATCHES, FONT_NAMES, THEME_PRESETS, defaultTheme, isTheme } from '../theme'
 import { ColorPicker, Segmented, Slider, Toggle } from './controls'
@@ -35,7 +38,7 @@ import { CalendarConnect } from './CalendarConnect'
 import { SyncLogPanel } from './SyncLogPanel'
 import { CompanyCalendarSettings, FolioSettings } from './ExtensionSettings'
 import { GrabitConnect } from './GrabitConnect'
-import { extensionsOf } from '../extensions'
+import { TAB_NAMES, extensionsOf, folioUrl, tabOrder } from '../extensions'
 import type { CalendarAccount } from '../calendar'
 
 interface Props {
@@ -51,7 +54,7 @@ interface Props {
   initialPage?: Page
 }
 
-export type Page = 'theme' | 'text' | 'layout' | 'card' | 'calendar' | 'beamup' | 'members' | 'backup' | 'json' | 'synclog' | 'auto' | 'folio' | 'company' | 'grabit'
+export type Page = 'theme' | 'text' | 'layout' | 'card' | 'calendar' | 'beamup' | 'members' | 'backup' | 'json' | 'synclog' | 'auto' | 'folio' | 'company' | 'grabit' | 'tabs'
 
 const PAGE_TITLES: Record<Page, string> = {
   theme: '主題與顏色',
@@ -68,6 +71,7 @@ const PAGE_TITLES: Record<Page, string> = {
   folio: 'Folio 筆記',
   company: '公司行事曆',
   grabit: 'Grabit',
+  tabs: '排列上方的分頁',
 }
 const MODE_NAMES: Record<Theme['mode'], string> = { light: '淺色', dark: '深色', system: '跟隨系統' }
 const CARD_STYLE_NAMES: Record<Theme['cardStyle'], string> = { shadow: '陰影', flat: '平面', outline: '線框', glass: '玻璃' }
@@ -109,6 +113,7 @@ const PAGE_INTROS: Partial<Record<Page, string>> = {
   card: '卡片的外框樣式，以及標籤要顯示文字還是只顯示色條。',
   json: '把目前的外觀存成一段文字，傳給朋友；朋友貼上就能套用一樣的外觀。',
   auto: '讓卡片自己移動，不用每天手動整理。',
+  tabs: '決定畫面最上方要顯示哪些按鈕，以及它們的先後順序。用箭頭往前、往後移。',
 }
 
 /** Settings drawer: a menu of grouped rows; each opens its own page. */
@@ -167,7 +172,14 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar, on
                 <Row icon={<SquareStack size={16} />} color="#ff2d55" label="卡片" hint="卡片的樣式和標籤顯示方式" value={CARD_STYLE_NAMES[t.cardStyle]} onClick={() => setPage('card')} />
                 <Row icon={<Braces size={16} />} color="#636366" label="分享外觀" hint="把你的外觀設定傳給朋友，或套用別人的" onClick={() => setPage('json')} />
               </SettingsGroup>
-              <SettingsGroup title="上方的分頁" note="打開後，畫面最上方會多一個按鈕，一鍵切換過去。">
+              <SettingsGroup title="上方的分頁" note="Folio 和公司行事曆打開後，畫面最上方會多一個按鈕，一鍵切換過去。">
+                <Row
+                  icon={<ArrowUpDown size={16} />}
+                  color="#5e5ce6"
+                  label="排列與顯示"
+                  hint="調整上方按鈕的順序，或把用不到的藏起來"
+                  onClick={() => setPage('tabs')}
+                />
                 <Row
                   icon={<NotebookPen size={16} />}
                   color="#af52de"
@@ -395,6 +407,7 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar, on
           {page === 'synclog' && <SyncLogPanel />}
           {page === 'folio' && <FolioSettings state={state} dispatch={dispatch} />}
           {page === 'grabit' && userId && <GrabitConnect userId={userId} />}
+          {page === 'tabs' && <TabsSettings state={state} dispatch={dispatch} userId={userId} />}
           {page === 'company' && <CompanyCalendarSettings state={state} dispatch={dispatch} userId={userId} />}
           {page === 'auto' && (
             <section>
@@ -455,5 +468,47 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar, on
         </footer>
       </aside>
     </div>
+  )
+}
+
+/** 設定 › 上方的分頁 › 排列與顯示: order the top buttons and hide the ones not needed. */
+function TabsSettings({ state, dispatch, userId }: { state: AppState; dispatch: (a: Action) => void; userId?: string }) {
+  const order = tabOrder(state.tabs)
+  const hidden = state.tabs?.hidden ?? []
+  const save = (next: { order?: TabId[]; hidden?: TabId[] }) => dispatch({ type: 'setTabs', tabs: { order, hidden, ...next } })
+  const move = (i: number, by: number) => {
+    const next = [...order]
+    const [t] = next.splice(i, 1)
+    next.splice(i + by, 0, t)
+    save({ order: next })
+  }
+  // Folio and the company calendar show only once they are set up on their own pages.
+  const notReady: Partial<Record<TabId, string>> = {
+    folio: folioUrl(state.extensions) ? undefined : '還沒打開：到「Folio 筆記」填好網址後才會出現',
+    company: userId && extensionsOf(state.extensions).companyCalendar.enabled ? undefined : '還沒打開：到「公司行事曆」打開後才會出現',
+  }
+  return (
+    <section className="tab-order">
+      {order.map((t, i) => (
+        <div key={t} className="tab-order-row">
+          <div className="tab-order-text">
+            <strong>{TAB_NAMES[t]}</strong>
+            {notReady[t] && <span className="muted small">{notReady[t]}</span>}
+          </div>
+          <button className="icon-btn" disabled={i === 0} aria-label={`${TAB_NAMES[t]}往前`} title="往前" onClick={() => move(i, -1)}>
+            <ArrowUp size={16} />
+          </button>
+          <button className="icon-btn" disabled={i === order.length - 1} aria-label={`${TAB_NAMES[t]}往後`} title="往後" onClick={() => move(i, 1)}>
+            <ArrowDown size={16} />
+          </button>
+          <Toggle
+            label="顯示"
+            checked={!hidden.includes(t)}
+            onChange={(on) => save({ hidden: on ? hidden.filter((x) => x !== t) : [...hidden, t] })}
+          />
+        </div>
+      ))}
+      <p className="muted small">藏起來的按鈕不會消失：左上角的 Mothership 標誌一樣可以回到看板首頁。</p>
+    </section>
   )
 }

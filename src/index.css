@@ -3878,6 +3878,12 @@ input.full {
 }
 
 /* ---------- extension tabs (擴充分頁) ---------- */
+.top-btn.icon-only {
+  padding: 6px 8px;
+}
+a.top-btn {
+  text-decoration: none;
+}
 .top-btn.active {
   background: var(--accent);
   color: #fff;
@@ -3986,6 +3992,7 @@ input.full {
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
+  flex-wrap: wrap;
 }
 .company-month-title {
   font-size: 1.05rem;

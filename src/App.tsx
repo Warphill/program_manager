@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   Archive,
+  Building2,
   ChartColumn,
   ChartGantt,
   ChevronRight,
@@ -13,6 +14,7 @@ import {
   House,
   ArrowLeft,
   LogOut,
+  NotebookPen,
   RefreshCw,
   Image,
   Plus,
@@ -24,9 +26,11 @@ import {
   Tag,
   Trash2,
   Type,
+  UserRound,
+  Users,
   X,
 } from 'lucide-react'
-import type { Board, BoardBackground, Filter, ID, ViewKind } from './types'
+import type { Board, BoardBackground, ExtensionKind, Filter, ID, ViewKind } from './types'
 import { BOARD_TEMPLATES, LABEL_COLORS, cardBoard, doneDate, emptyFilter, useAppStore } from './store'
 import type { Action } from './store'
 import { BACKGROUND_PRESETS, backgroundCss, defaultBackground, labelStyle, themeVars } from './theme'
@@ -45,10 +49,19 @@ import { TimelineView } from './views/TimelineView'
 import { DashboardView } from './views/DashboardView'
 import { ReviewView } from './views/ReviewView'
 import { SplitView } from './views/SplitView'
+import { FolioView } from './views/FolioView'
+import { CompanyCalendarView } from './views/CompanyCalendarView'
+import { extensionsOf, folioUrl } from './extensions'
 import { useCloudSync } from './sync'
 import { useInbox } from './inbox'
 import { useCalendarSync } from './calendar'
 import type { SyncStatus } from './sync'
+import { MembersContext, ProjectsContext, joinProject, takePendingJoin, useMembers, useProjects } from './projects'
+import type { Members } from './projects'
+import { isReadOnlyBoard } from './store'
+import { reloadDocs, usesSupabase } from './supabase'
+import { ShareDialog } from './components/ShareDialog'
+import { AssignedToMe } from './components/AssignedToMe'
 
 const VIEWS: { kind: ViewKind; name: string; icon: ReactNode }[] = [
   { kind: 'board', name: '看板', icon: <SquareKanban size={15} /> },
@@ -70,6 +83,29 @@ export default function App({ account }: { account: Account | null }) {
   const sync = useCloudSync(state, dispatch)
   useInbox(account?.id, sync.status, dispatch)
   const calendar = useCalendarSync(account?.id, sync.status, state, dispatch)
+  const projects = useProjects(account?.id)
+  const members = useMembers(state, projects)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [joinNotice, setJoinNotice] = useState<{ ok: boolean; message: string } | null>(null)
+
+  // An invite link opened before signing in (projects.ts capturePendingJoin): join once signed in.
+  useEffect(() => {
+    if (!account || !usesSupabase()) return
+    const code = takePendingJoin()
+    if (!code) return
+    joinProject(code).then(
+      (r) => {
+        setJoinNotice({
+          ok: true,
+          message: r.already ? `你已經在「${r.name}」裡了。` : `已加入共用專案「${r.name}」，它會出現在你的看板列表。`,
+        })
+        projects.refresh()
+        reloadDocs()
+      },
+      (e: Error) => setJoinNotice({ ok: false, message: e.message }),
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account?.id])
 
   // Daily visit for the alien, and a celebration for each new reward earned in this session.
   const [startedAt] = useState(() => Date.now())
@@ -103,12 +139,18 @@ export default function App({ account }: { account: Account | null }) {
   const [filter, setFilter] = useState<Filter>(emptyFilter)
   // Label ids are per board, so a filter never carries over to another board.
   const setBoardId = (id: ID | null) => {
+    setExt(null)
     setBoardIdRaw(id)
     setFilter(emptyFilter)
     setReviewAll(false)
   }
   /** The all-boards year review, opened from the home page. */
   const [reviewAll, setReviewAll] = useState(false)
+  /** Open extension tab (擴充分頁), shown in place of the home page or board. */
+  const [ext, setExt] = useState<ExtensionKind | null>(null)
+  // Folio stays loaded after it is first opened, so going back to a board and returning keeps its page.
+  const [folioLoaded, setFolioLoaded] = useState(false)
+  const [companyLoaded, setCompanyLoaded] = useState(false)
   const [openCardId, setOpenCardId] = useState<ID | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [appearanceOpen, setAppearanceOpen] = useState(false)
@@ -138,13 +180,27 @@ export default function App({ account }: { account: Account | null }) {
 
   const board = boardId ? state.boards[boardId] : undefined
   const isSplit = !!board && board.id === state.focusBoardId
+  const folio = folioUrl(state.extensions)
+  // Needs the self-hosted site's Supabase sign-in: the phone sends the calendar there (supabase/company-calendar.sql).
+  const companyOn = !!account && usesSupabase() && extensionsOf(state.extensions).companyCalendar.enabled
+  const showCompany = ext === 'companyCalendar' && companyOn
+  const showExt = (ext === 'folio' && !!folio) || showCompany
+  const showFolio = ext === 'folio' && !!folio
+  const openFolio = () => {
+    setExt('folio')
+    setFolioLoaded(true)
+  }
   const openCard = openCardId ? state.cards[openCardId] : undefined
   const me = state.members.find((m) => m.id === state.currentMemberId)
+  const shared = board?.projectId ? projects.projects[board.projectId] : undefined
+  const readOnly = isReadOnlyBoard(board)
 
   return (
+    <ProjectsContext.Provider value={projects}>
+    <MembersContext.Provider value={members}>
     <div
-      className={(board ? 'app on-board' : 'app') + (isSplit ? ' split-mode' : '')}
-      style={board ? { background: backgroundCss(board.background) } : undefined}
+      className={(board && !showExt ? 'app on-board' : 'app') + (isSplit && !showExt ? ' split-mode' : '') + (showExt ? ' on-ext' : '')}
+      style={board && !showExt ? { background: backgroundCss(board.background) } : undefined}
     >
       <header className="topbar">
         <button className="brand" onClick={() => setBoardId(null)}>
@@ -169,7 +225,31 @@ export default function App({ account }: { account: Account | null }) {
           </>
         )}
         <span className="spacer" />
-        {!isSplit && (
+        {folio && (
+          <button
+            className={'top-btn' + (showFolio ? ' active' : '')}
+            aria-pressed={showFolio}
+            title={showFolio ? '回到剛剛的畫面' : '打開 Folio'}
+            onClick={() => (showFolio ? setExt(null) : openFolio())}
+          >
+            <NotebookPen size={16} /> <span className="btn-label">Folio</span>
+          </button>
+        )}
+        {companyOn && (
+          <button
+            className={'top-btn' + (showCompany ? ' active' : '')}
+            aria-pressed={showCompany}
+            title={showCompany ? '回到剛剛的畫面' : '打開公司行事曆'}
+            onClick={() => {
+              if (showCompany) return setExt(null)
+              setExt('companyCalendar')
+              setCompanyLoaded(true)
+            }}
+          >
+            <Building2 size={16} /> <span className="btn-label">公司行事曆</span>
+          </button>
+        )}
+        {(!isSplit || showExt) && (
           <button className="top-btn" onClick={() => setBoardId(state.focusBoardId)}>
             <Rows2 size={16} /> <span className="btn-label">雙層模式</span>
           </button>
@@ -183,10 +263,12 @@ export default function App({ account }: { account: Account | null }) {
             <LogOut size={15} /> <span className="btn-label">登出</span>
           </button>
         )}
-        {me && <Avatar member={me} size={30} />}
+        {(members.me ?? me) && <Avatar member={(members.me ?? me)!} size={30} />}
       </header>
 
-      {!board && reviewAll ? (
+      {folio && folioLoaded && <FolioView url={folio} hidden={!showFolio} />}
+      {account && companyOn && companyLoaded && <CompanyCalendarView userId={account.id} hidden={!showCompany} />}
+      {showExt ? null : !board && reviewAll ? (
         <main className="home review-page">
           <button className="btn" onClick={() => setReviewAll(false)}>
             <ArrowLeft size={15} /> 回首頁
@@ -200,6 +282,7 @@ export default function App({ account }: { account: Account | null }) {
           onOpen={(id) => setBoardId(id)}
           onReview={() => setReviewAll(true)}
           onTrash={() => setTrashOpen(true)}
+          onOpenCard={setOpenCardId}
           synced={sync.status !== 'local'}
         />
       ) : (
@@ -249,12 +332,35 @@ export default function App({ account }: { account: Account | null }) {
                 </div>
               )}
             </div>
+            {!isSplit && usesSupabase() && (
+              <button className="glass-btn" onClick={() => setShareOpen(true)} title={shared ? '成員與邀請' : '和同事共用這個看板'}>
+                {shared ? (
+                  <span className="share-avatars">
+                    {shared.members.slice(0, 4).map((m) => (
+                      <Avatar key={m.userId} member={{ id: m.userId, name: m.name, color: m.color }} size={20} />
+                    ))}
+                    {shared.members.length > 4 && <span className="muted small">+{shared.members.length - 4}</span>}
+                  </span>
+                ) : (
+                  <Users size={15} />
+                )}{' '}
+                {shared ? '成員' : '共用'}
+              </button>
+            )}
             <button className="glass-btn" onClick={() => setSettingsOpen(true)}>
               <Settings size={15} /> 看板設定
             </button>
           </div>
-          <FilterBar board={isSplit ? undefined : board} members={state.members} filter={filter} setFilter={setFilter} />
+          {readOnly && <div className="readonly-banner">你是這個共用專案的檢視者，只能看、不能修改。</div>}
+          <FilterBar
+            board={isSplit ? undefined : board}
+            members={isSplit ? members.all : members.forBoard(board)}
+            meIds={isSplit ? members.meIds : [members.meFor(board)]}
+            filter={filter}
+            setFilter={setFilter}
+          />
 
+          {isSplit && <AssignedToMe state={state} openCard={setOpenCardId} compact />}
           {isSplit ? (
             <SplitView state={state} filter={filter} dispatch={dispatch} openCard={setOpenCardId} openBoard={(id) => setBoardId(id)} />
           ) : (
@@ -306,9 +412,33 @@ export default function App({ account }: { account: Account | null }) {
           </button>
         </div>
       )}
+      {joinNotice && (
+        <div className={'app-notice' + (joinNotice.ok ? '' : ' error')} role="status">
+          <span>{joinNotice.message}</span>
+          <button className="icon-btn" onClick={() => setJoinNotice(null)} aria-label="關閉">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      {board && shareOpen && (
+        <ShareDialog
+          board={board}
+          dispatch={dispatch}
+          onClose={() => setShareOpen(false)}
+          onGone={() => {
+            setShareOpen(false)
+            setBoardId(null)
+          }}
+        />
+      )}
       {trashOpen && <TrashModal state={state} dispatch={dispatch} onClose={() => setTrashOpen(false)} />}
-      {appearanceOpen && <AppearancePanel state={state} dispatch={dispatch} onClose={() => setAppearanceOpen(false)} userId={account?.id} calendar={calendar} />}
+      {appearanceOpen && <AppearancePanel state={state} dispatch={dispatch} onClose={() => setAppearanceOpen(false)} userId={account?.id} calendar={calendar} onOpenBoard={(id) => {
+        setAppearanceOpen(false)
+        setBoardId(id)
+      }} />}
     </div>
+    </MembersContext.Provider>
+    </ProjectsContext.Provider>
   )
 }
 
@@ -318,6 +448,7 @@ function Home({
   onOpen,
   onReview,
   onTrash,
+  onOpenCard,
   synced,
 }: {
   state: ReturnType<typeof useAppStore>[0]
@@ -325,6 +456,7 @@ function Home({
   onOpen: (id: ID) => void
   onReview: () => void
   onTrash: () => void
+  onOpenCard: (id: ID) => void
   synced: boolean
 }) {
   const [title, setTitle] = useState('')
@@ -393,6 +525,7 @@ function Home({
           </span>
         </button>
       </div>
+      <AssignedToMe state={state} openCard={onOpenCard} />
       <h2 className="section-title">
         你的看板 <span className="section-count">{state.boardOrder.length}</span>
       </h2>
@@ -408,7 +541,9 @@ function Home({
                   <i key={l} style={{ background: state.lists[l].color ?? 'rgba(255,255,255,.75)' }} />
                 ))}
               </span>
-              <strong>{b.title}</strong>
+              <strong>
+                {b.projectId && <Users size={14} aria-label="共用專案" />} {b.title}
+              </strong>
               <span className="board-tile-meta">
                 {b.listIds.length} 個清單 · {cardIds.length} 張卡片
               </span>
@@ -482,15 +617,19 @@ function Home({
 function FilterBar({
   board,
   members,
+  meIds,
   filter,
   setFilter,
 }: {
   board?: Board
   members: ReturnType<typeof useAppStore>[0]['members']
+  /** Ids that mean "me" here, for 指派給我. */
+  meIds: Members['meIds']
   filter: Filter
   setFilter: (f: Filter) => void
 }) {
   const toggle = (arr: ID[], v: ID) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v])
+  const mine = meIds.length > 0 && filter.memberIds.length === meIds.length && meIds.every((id) => filter.memberIds.includes(id))
   const active = filter.text || filter.labelIds.length || filter.memberIds.length || filter.due !== 'all'
   return (
     <div className="filter-bar">
@@ -511,9 +650,17 @@ function FilterBar({
         ))}
       </div>
       <div className="chips">
+        <button
+          className={'glass-btn small assigned-me' + (mine ? ' on' : '')}
+          aria-pressed={mine}
+          onClick={() => setFilter({ ...filter, memberIds: mine ? [] : meIds })}
+        >
+          <UserRound size={14} /> 指派給我
+        </button>
         {members.map((m) => (
           <button
             key={m.id}
+            title={m.name}
             className={'avatar-toggle' + (filter.memberIds.includes(m.id) ? ' on' : '')}
             onClick={() => setFilter({ ...filter, memberIds: toggle(filter.memberIds, m.id) })}
           >
@@ -684,6 +831,8 @@ function BoardSettings({
 
         {isFocus ? (
           <p className="muted small">上方清單用的標籤與自訂欄位設定在這裡；從下方看板拖上來的卡片仍沿用原看板的標籤。</p>
+        ) : board.projectId ? (
+          <p className="muted small">這是共用專案。要離開或刪除，請到看板上方的「成員」。</p>
         ) : (
           <section>
             <h4>危險區域</h4>

@@ -65,6 +65,11 @@ export interface List {
   cardIds: ID[]
   /** Custom list color; null = theme default. */
   color: string | null
+  /**
+   * Shared project the list was loaded from (set by sync.ts, never saved). Lists of a shared board follow
+   * their board; this only matters for a list whose board hasn't arrived yet.
+   */
+  projectId?: string
 }
 
 export interface CustomField {
@@ -93,6 +98,11 @@ export interface Board {
   customFields: CustomField[]
   /** Folded away below 雙層模式 (e.g. last year's project); the board itself is unchanged. */
   hiddenInSplit?: boolean
+  /**
+   * Shared project (supabase/shared.sql) this board is, if any. Its board and lists are stored in the project
+   * for every member instead of in this user's own documents. Set from where the board was loaded, never saved.
+   */
+  projectId?: string
 }
 
 export interface ActivityEntry {
@@ -100,6 +110,8 @@ export interface ActivityEntry {
   boardId: ID
   text: string
   at: string
+  /** Account that did it, on a shared project's board (shown as the member's name). */
+  by?: ID
 }
 
 export interface Theme {
@@ -149,6 +161,19 @@ export interface TrashItem {
   deletedAt: string
 }
 
+/**
+ * Extension tabs (擴充分頁): optional tabs each person turns on for themselves in 設定 → 擴充分頁.
+ * Stored with the rest of this person's data, so the choice follows them to every device.
+ */
+export interface Extensions {
+  /** Folio notebook (antony910911/folio), embedded from the person's own Folio address. */
+  folio: { enabled: boolean; url: string }
+  /** Read-only company calendar sent from the person's iPhone (supabase/company-calendar.sql). */
+  companyCalendar: { enabled: boolean }
+}
+
+export type ExtensionKind = keyof Extensions
+
 export interface AppState {
   theme: Theme
   pet: PetState
@@ -164,6 +189,8 @@ export interface AppState {
   trash: TrashItem[]
   /** Project cards move to the top 進行中 list on their start date (start dates from `since` on). */
   automation?: { startToDoing: boolean; since: string }
+  /** Missing until the person first opens 設定 → 擴充分頁; every tab is off by default. */
+  extensions?: Extensions
 }
 
 export type ViewKind = 'board' | 'table' | 'calendar' | 'timeline' | 'dashboard' | 'review'

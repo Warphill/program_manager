@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AppState, ID } from './types'
 import type { Action, CalendarChange } from './store'
-import { calendarHash } from './store'
+import { calendarHash, isSharedCard } from './store'
 import { supabase, usesSupabase } from './supabase'
 import type { SyncStatus } from './sync'
 
@@ -97,7 +97,9 @@ export function pendingCalendarWork(state: AppState) {
   const deletes: ID[] = []
   const hashes: Record<ID, string | null> = {}
   for (const c of Object.values(state.cards)) {
-    const want = calendarHash(c)
+    // Shared project cards aren't written to anyone's calendar (each member would add their own copy); one
+    // that was on this user's calendar before its board was shared is taken off.
+    const want = isSharedCard(state, c) ? null : calendarHash(c)
     const have = c.calHash ?? null
     if (want === have) continue
     hashes[c.id] = want

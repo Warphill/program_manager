@@ -1,5 +1,6 @@
 import { useEffect, useReducer } from 'react'
-import type { AppState, Board, BoardBackground, Card, Filter, ID, List, Member, PetState, Theme, TrashItem } from './types'
+import type { AppState, Board, BoardBackground, Card, ExtensionKind, Extensions, Filter, ID, List, Member, PetState, Theme, TrashItem } from './types'
+import { defaultExtensions } from './extensions'
 import { checkUnlocks, gain as petGain, visit as petVisit } from './alien/pet'
 import { BACKGROUND_PRESETS, COVER_COLORS, defaultBackground, defaultTheme } from './theme'
 
@@ -199,6 +200,7 @@ export type Action =
   | { type: 'addBoard'; title: string; background: BoardBackground; lists: string[] }
   | { type: 'setBoardBackground'; boardId: ID; patch: Partial<BoardBackground> }
   | { type: 'setTheme'; patch: Partial<Theme> }
+  | { type: 'setExtension'; kind: ExtensionKind; patch: Partial<Extensions[ExtensionKind]> }
   | { type: 'addMember'; name: string; color: string }
   | { type: 'updateMember'; memberId: ID; patch: Partial<Member> }
   | { type: 'deleteMember'; memberId: ID }
@@ -215,7 +217,8 @@ export type Action =
   | { type: 'updateCard'; cardId: ID; patch: Partial<Card> }
   | { type: 'moveCard'; cardId: ID; toListId: ID; toIndex: number }
   | { type: 'deleteCard'; cardId: ID }
-  | { type: 'addComment'; cardId: ID; text: string }
+  /** `memberId`: who wrote it, when not this app's own member (a shared project's account id). */
+  | { type: 'addComment'; cardId: ID; text: string; memberId?: ID }
   | { type: 'upsertLabel'; boardId: ID; label: { id?: ID; name: string; color: string } }
   | { type: 'deleteLabel'; boardId: ID; labelId: ID }
   | { type: 'addCustomField'; boardId: ID; name: string; fieldType: 'text' | 'number' | 'select'; options: string[] }
@@ -237,10 +240,33 @@ export type Action =
   | { type: 'ingestInbox'; items: (InboxTodo | InboxEvent)[] }
   /** Replace everything with state loaded from the cloud. */
   | { type: 'hydrate'; state: AppState }
+  /** A board became a shared project (supabase/shared.sql); its board and lists move there on the next save. */
+  | { type: 'shareBoard'; boardId: ID; projectId: string }
+  /** An old name tag handed over to a person's account: their cards are assigned to it, the tag is removed. */
+  | { type: 'bindMember'; memberId: ID; toId: ID }
 
 export function boardOfList(s: AppState, listId: ID): ID | undefined {
   return Object.keys(s.boards).find((b) => s.boards[b].listIds.includes(listId))
 }
+
+/** Shared project a list belongs to (null for this user's own lists). */
+export function projectOfList(s: AppState, listId: ID): string | null {
+  const b = boardOfList(s, listId)
+  return (b ? s.boards[b]?.projectId : s.lists[listId]?.projectId) ?? null
+}
+
+/** Whether a card sits in a shared project's list. */
+export const isSharedCard = (s: AppState, card: Card) => projectOfList(s, card.listId) !== null
+
+/**
+ * Shared projects this user may only look at (viewer role). Set from the project list (projects.ts); the
+ * reducer then leaves those boards unchanged, as the database would refuse the save anyway.
+ */
+let readOnlyProjects = new Set<string>()
+export function setReadOnlyProjects(ids: Iterable<string>) {
+  readOnlyProjects = new Set(ids)
+}
+export const isReadOnlyBoard = (b: Board | undefined) => !!b?.projectId && readOnlyProjects.has(b.projectId)
 
 /** The project a card belongs to (null for cards created directly in a focus list). */
 function projectOf(s: AppState, listId: ID): ID | null {
@@ -253,10 +279,26 @@ export function cardBoard(s: AppState, card: Card): Board {
   return s.boards[card.homeBoardId ?? ''] ?? s.boards[boardOfList(s, card.listId) ?? ''] ?? s.boards[s.focusBoardId]
 }
 
+/** Account id written on activity of shared boards (set by projects.ts once signed in). */
+let actor: ID | null = null
+export function setActivityActor(id: ID | null) {
+  actor = id
+}
+
 function log(s: AppState, boardId: ID | undefined, text: string): AppState {
   if (!boardId) return s
-  const entry = { id: uid(), boardId, text, at: new Date().toISOString() }
-  return { ...s, activity: [entry, ...s.activity].slice(0, 200) }
+  const by = s.boards[boardId]?.projectId && actor ? { by: actor } : {}
+  const entry = { id: uid(), boardId, text, at: new Date().toISOString(), ...by }
+  // Kept per place: this user's own boards, and each shared project (whose activity everyone in it shares),
+  // so a busy personal day never pushes a project's history out.
+  const counts = new Map<string, number>()
+  const activity = [entry, ...s.activity].filter((a) => {
+    const place = s.boards[a.boardId]?.projectId ?? ''
+    const n = (counts.get(place) ?? 0) + 1
+    counts.set(place, n)
+    return n <= (place ? 100 : 200)
+  })
+  return { ...s, activity }
 }
 
 function baseReducer(s: AppState, a: Action): AppState {
@@ -294,7 +336,7 @@ function baseReducer(s: AppState, a: Action): AppState {
     case 'deleteMember': {
       if (a.memberId === s.currentMemberId) return s
       const cards = Object.fromEntries(
-        Object.entries(s.cards).map(([id, c]) => [id, { ...c, memberIds: c.memberIds.filter((m) => m !== a.memberId) }]),
+        Object.entries(s.cards).map(([id, c]) => [id, c.memberIds.includes(a.memberId) ? { ...c, memberIds: c.memberIds.filter((m) => m !== a.memberId) } : c]),
       )
       return { ...s, cards, members: s.members.filter((m) => m.id !== a.memberId) }
     }
@@ -314,7 +356,8 @@ function baseReducer(s: AppState, a: Action): AppState {
       return { ...s, boards: { ...s.boards, [a.boardId]: next } }
     }
     case 'deleteBoard': {
-      if (a.boardId === s.focusBoardId) return s
+      // A shared project is deleted (or left) through the project itself (ShareDialog), not here.
+      if (a.boardId === s.focusBoardId || s.boards[a.boardId]?.projectId) return s
       const board = s.boards[a.boardId]
       const lists = { ...s.lists }
       const cards = { ...s.cards }
@@ -381,6 +424,8 @@ function baseReducer(s: AppState, a: Action): AppState {
       const list = s.lists[a.listId]
       const fromId = boardOfList(s, a.listId)
       if (!fromId) return s
+      // Lists don't move between a shared project and this user's own boards (or another project).
+      if ((s.boards[fromId].projectId ?? null) !== (s.boards[a.toBoardId]?.projectId ?? null)) return s
       const boards = { ...s.boards, [fromId]: { ...s.boards[fromId], listIds: s.boards[fromId].listIds.filter((l) => l !== a.listId) } }
       const to = boards[a.toBoardId]
       const ids = [...to.listIds]
@@ -413,6 +458,8 @@ function baseReducer(s: AppState, a: Action): AppState {
     }
     case 'moveCard': {
       const card = s.cards[a.cardId]
+      // Shared cards stay in their project, so every member keeps seeing them; own cards stay out of projects.
+      if (projectOfList(s, card.listId) !== projectOfList(s, a.toListId)) return s
       const from = s.lists[card.listId]
       const lists = { ...s.lists, [from.id]: { ...from, cardIds: from.cardIds.filter((c) => c !== a.cardId) } }
       const to = lists[a.toListId]
@@ -446,7 +493,7 @@ function baseReducer(s: AppState, a: Action): AppState {
     }
     case 'addComment': {
       const card = s.cards[a.cardId]
-      const comment = { id: uid(), memberId: s.currentMemberId, text: a.text, createdAt: new Date().toISOString() }
+      const comment = { id: uid(), memberId: a.memberId ?? s.currentMemberId, text: a.text, createdAt: new Date().toISOString() }
       return { ...s, cards: { ...s.cards, [a.cardId]: { ...card, comments: [...card.comments, comment] } } }
     }
     case 'upsertLabel': {
@@ -490,7 +537,8 @@ function baseReducer(s: AppState, a: Action): AppState {
       if (!doing) return s
       let next = s
       for (const board of Object.values(s.boards)) {
-        if (board.id === s.focusBoardId) continue
+        // Shared project cards stay in their project (moveCard refuses), so they're left out.
+        if (board.id === s.focusBoardId || board.projectId) continue
         for (const lid of board.listIds)
           for (const cid of s.lists[lid]?.cardIds ?? []) {
             const c = s.cards[cid]
@@ -504,16 +552,23 @@ function baseReducer(s: AppState, a: Action): AppState {
     case 'setAutomation':
       // Turning it on counts start dates from today, so it doesn't pull up every card that started long ago.
       return { ...s, automation: { startToDoing: a.startToDoing, since: a.startToDoing ? today() : (s.automation?.since ?? today()) } }
+    case 'setExtension': {
+      const ext = s.extensions ?? defaultExtensions()
+      return { ...s, extensions: { ...ext, [a.kind]: { ...ext[a.kind], ...a.patch } } }
+    }
     case 'reset': {
       // Every card goes to the trash first, so a reset by mistake can be undone for TRASH_DAYS.
+      // Shared projects belong to everyone in them and are kept as they are.
       const trashed: TrashItem[] = []
-      for (const board of Object.values(s.boards))
+      for (const board of Object.values(s.boards)) {
+        if (board.projectId) continue
         for (const lid of board.listIds)
           for (const cid of s.lists[lid]?.cardIds ?? []) {
             const card = s.cards[cid]
             if (card) trashed.push(trashItem(card, s.lists[lid].title, board.title))
           }
-      return { ...seed(), theme: s.theme, pet: s.pet, automation: s.automation, trash: [...trashed, ...s.trash] }
+      }
+      return keepShared(s, { ...seed(), theme: s.theme, pet: s.pet, automation: s.automation, extensions: s.extensions, trash: [...trashed, ...s.trash] })
     }
     case 'petVisit': {
       const pet = structuredClone(s.pet)
@@ -532,11 +587,14 @@ function baseReducer(s: AppState, a: Action): AppState {
       // Back to its list if that still exists, otherwise to the top 待辦 list.
       const listId = s.lists[item.card.listId] ? item.card.listId : inboxList(s, 'normal')
       if (!listId) return s
+      // A shared project card that can't go back to its project becomes this user's own card.
+      const home = item.card.homeBoardId ? s.boards[item.card.homeBoardId] : undefined
+      const keepHome = !!home && (home.projectId ?? null) === projectOfList(s, listId)
       const card: Card = {
         ...item.card,
         listId,
-        homeBoardId: item.card.homeBoardId && s.boards[item.card.homeBoardId] ? item.card.homeBoardId : projectOf(s, listId),
-        homeListId: item.card.homeListId && s.lists[item.card.homeListId] ? item.card.homeListId : null,
+        homeBoardId: keepHome ? item.card.homeBoardId : projectOf(s, listId),
+        homeListId: keepHome && item.card.homeListId && s.lists[item.card.homeListId] ? item.card.homeListId : null,
       }
       const list = s.lists[listId]
       return log(
@@ -564,7 +622,91 @@ function baseReducer(s: AppState, a: Action): AppState {
       return a.items.reduce((acc: AppState, item) => (String(item?.type).startsWith('event.') ? ingestEvent(acc, item as InboxEvent) : ingestTodo(acc, item as InboxTodo)), s)
     case 'hydrate':
       return migrate(a.state)
+    case 'bindMember': {
+      if (a.memberId === s.currentMemberId || a.memberId === a.toId) return s
+      // Cards of boards this user may only look at keep the tag (it is still shown, as long as it exists).
+      const locked = new Set<ID>()
+      for (const b of Object.values(s.boards)) if (isReadOnlyBoard(b)) for (const l of b.listIds) for (const c of s.lists[l]?.cardIds ?? []) locked.add(c)
+      let kept = false
+      const cards = { ...s.cards }
+      for (const [id, c] of Object.entries(s.cards)) {
+        if (!c.memberIds.includes(a.memberId)) continue
+        if (locked.has(id)) {
+          kept = true
+          continue
+        }
+        const ids = c.memberIds.filter((m) => m !== a.memberId)
+        cards[id] = { ...c, memberIds: ids.includes(a.toId) ? ids : [...ids, a.toId] }
+      }
+      const comments = (c: Card) => c.comments.some((x) => x.memberId === a.memberId)
+      for (const [id, c] of Object.entries(cards))
+        if (!locked.has(id) && comments(c)) cards[id] = { ...c, comments: c.comments.map((x) => (x.memberId === a.memberId ? { ...x, memberId: a.toId } : x)) }
+      return { ...s, cards, members: kept ? s.members : s.members.filter((m) => m.id !== a.memberId) }
+    }
+    case 'shareBoard': {
+      const board = s.boards[a.boardId]
+      if (!board || board.projectId || a.boardId === s.focusBoardId) return s
+      // Its cards parked in the top lists go back to the project, where everyone can see them.
+      let next: AppState = { ...s, boards: { ...s.boards, [a.boardId]: { ...board, projectId: a.projectId } } }
+      for (const lid of s.boards[s.focusBoardId].listIds)
+        for (const cid of s.lists[lid].cardIds) {
+          const c = s.cards[cid]
+          if (c?.homeBoardId !== a.boardId || !board.listIds.length) continue
+          const to = c.homeListId && board.listIds.includes(c.homeListId) ? c.homeListId : board.listIds[0]
+          const from = next.lists[lid]
+          const target = next.lists[to]
+          next = {
+            ...next,
+            lists: {
+              ...next.lists,
+              [lid]: { ...from, cardIds: from.cardIds.filter((x) => x !== cid) },
+              [to]: { ...target, cardIds: [...target.cardIds, cid] },
+            },
+            cards: { ...next.cards, [cid]: { ...c, listId: to, homeListId: to } },
+          }
+        }
+      return log(next, a.boardId, `把「${board.title}」轉成共用專案`)
+    }
   }
+}
+
+/** `next` plus the shared projects of `prev` (their boards, lists and cards), for actions that replace everything. */
+export function keepShared(prev: AppState, next: AppState): AppState {
+  const shared = Object.values(prev.boards).filter((b) => b.projectId)
+  if (!shared.length) return next
+  const out = { ...next, boards: { ...next.boards }, lists: { ...next.lists }, cards: { ...next.cards } }
+  // Shared boards that came along in `next` (e.g. inside an imported backup) are dropped first.
+  for (const b of Object.values(next.boards))
+    if (b.projectId) {
+      delete out.boards[b.id]
+      for (const l of b.listIds) {
+        for (const c of next.lists[l]?.cardIds ?? []) delete out.cards[c]
+        delete out.lists[l]
+      }
+    }
+  for (const b of shared) {
+    out.boards[b.id] = b
+    for (const l of b.listIds) {
+      if (!prev.lists[l]) continue
+      out.lists[l] = prev.lists[l]
+      for (const c of prev.lists[l].cardIds) if (prev.cards[c]) out.cards[c] = prev.cards[c]
+    }
+  }
+  out.boardOrder = [...next.boardOrder.filter((id) => out.boards[id]), ...shared.map((b) => b.id).filter((id) => !next.boardOrder.includes(id))]
+  return out
+}
+
+/** Whether an action changed a viewer-only shared board, its lists or its cards. */
+function touchesReadOnly(prev: AppState, next: AppState): boolean {
+  for (const b of Object.values(prev.boards)) {
+    if (!isReadOnlyBoard(b)) continue
+    if (next.boards[b.id] !== b) return true
+    for (const l of b.listIds) {
+      if (next.lists[l] !== prev.lists[l]) return true
+      for (const c of prev.lists[l]?.cardIds ?? []) if (next.cards[c] !== prev.cards[c]) return true
+    }
+  }
+  return false
 }
 
 export const TRASH_DAYS = 30
@@ -779,6 +921,7 @@ function rewardLine(r: { levelUp?: number | null; unlocked?: { name: string }[] 
 
 export function reducer(s: AppState, a: Action): AppState {
   const next = baseReducer(s, a)
+  if (a.type !== 'hydrate' && next !== s && readOnlyProjects.size && touchesReadOnly(s, next)) return s
   const reward = next === s ? null : rewardFor(s, next, a)
   if (!reward) return next
   const pet = structuredClone(next.pet)
@@ -840,7 +983,12 @@ export function migrate(s: AppState): AppState {
   }
   // On by default, counting start dates from the first day this version runs.
   const automation = s.automation ?? { startToDoing: true, since: today() }
-  return { ...s, focusBoardId, boards, lists, cards, theme, trash, pet, automation }
+  // Shared projects joined on another device (or just now) aren't in this user's board order yet.
+  let boardOrder = (s.boardOrder ?? []).filter((id) => boards[id] && id !== focusBoardId)
+  const missing = Object.keys(boards).filter((id) => id !== focusBoardId && !boardOrder.includes(id))
+  if (missing.length || boardOrder.length !== s.boardOrder?.length) boardOrder = [...boardOrder, ...missing]
+  else boardOrder = s.boardOrder
+  return { ...s, focusBoardId, boards, lists, cards, theme, trash, pet, automation, boardOrder }
 }
 
 function load(key: string): AppState {
@@ -924,4 +1072,19 @@ export function allBoardCards(s: AppState, boardId: ID): Card[] {
       ? s.boards[boardId].listIds.includes(c.listId) && !c.homeBoardId
       : s.boards[boardId].listIds.includes(c.listId) || c.homeBoardId === boardId,
   )
+}
+
+/** Open cards of shared projects assigned to an account, soonest due first (no due date last). */
+export function assignedCards(s: AppState, accountId: ID): Card[] {
+  const out: Card[] = []
+  for (const id of s.boardOrder) {
+    const b = s.boards[id]
+    if (!b?.projectId) continue
+    for (const l of b.listIds)
+      for (const c of s.lists[l]?.cardIds ?? []) {
+        const card = s.cards[c]
+        if (card && !card.completed && !card.archived && card.memberIds.includes(accountId)) out.push(card)
+      }
+  }
+  return out.sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
 }

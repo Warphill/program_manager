@@ -1,5 +1,6 @@
 import type { AppState, Board, Filter } from '../types'
 import { addDays, boardCards, isOverdue, matchesFilter, today } from '../store'
+import { useMembersContext } from '../projects'
 
 interface Props {
   state: AppState
@@ -25,6 +26,9 @@ function BarChart({ rows }: { rows: { name: string; value: number; color: string
 }
 
 export function DashboardView({ state, board, filter }: Props) {
+  const all = useMembersContext()
+  const members = all.forBoard(board)
+  const who = (id: string | undefined) => (id ? all.all.find((m) => m.id === id)?.name : undefined)
   const cards = boardCards(state, board.id).filter((c) => matchesFilter(c, filter))
   const t = today()
   const overdue = cards.filter(isOverdue).length
@@ -77,7 +81,7 @@ export function DashboardView({ state, board, filter }: Props) {
           <h4>各成員卡片數</h4>
           <BarChart
             rows={[
-              ...state.members.map((m) => ({
+              ...members.map((m) => ({
                 name: m.name,
                 value: cards.filter((c) => c.memberIds.includes(m.id)).length,
                 color: m.color,
@@ -92,6 +96,7 @@ export function DashboardView({ state, board, filter }: Props) {
           <ul className="activity">
             {activity.map((a) => (
               <li key={a.id}>
+                {who(a.by) && <b>{who(a.by)}：</b>}
                 {a.text}
                 <div className="muted small">{new Date(a.at).toLocaleString()}</div>
               </li>

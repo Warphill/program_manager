@@ -5,6 +5,7 @@ import { migrate } from './store'
 import { mergeDoc } from './merge'
 import { describeDoc, logSync } from './synclog'
 import { supabase, supabaseCollection, usesSupabase } from './supabase'
+import { docName, sharedDocId, splitDocId } from './docids'
 
 /**
  * Cloud sync through the claude.ai artifact database, or Supabase on the self-hosted site (see supabase.ts).
@@ -12,7 +13,8 @@ import { supabase, supabaseCollection, usesSupabase } from './supabase'
  * Everything lives in the viewer's private subtree `data/users/<id>/`, split into small documents
  * (each is capped at 256 KiB): `meta` (theme, members, board order, activity), one `board-<id>` per
  * board and one `list-<id>` per list holding that list's cards. Any device signed in to the same
- * account sees the same documents, live.
+ * account sees the same documents, live. On Supabase, boards of shared projects are stored in the project
+ * instead, as `p/<projectId>/board-<id>` and `p/<projectId>/list-<id>` (docids.ts), and every member sees them.
  *
  * Merging is per document: a remote change is applied unless this device changed the same document
  * since the last sync, in which case both edits are merged card by card (merge.ts) and written back.
@@ -38,15 +40,33 @@ export function toDocs(s: AppState): Record<string, Body> {
       boardOrder: s.boardOrder,
       members: s.members,
       currentMemberId: s.currentMemberId,
-      activity: s.activity.slice(0, 100),
+      // A shared project's activity is stored with the project (below), for every member to see.
+      activity: s.activity.filter((a) => !s.boards[a.boardId]?.projectId).slice(0, 100),
       pet: s.pet,
       automation: s.automation,
+      extensions: s.extensions,
     },
   }
   // Its own document so a full trash never pushes `meta` past the size cap.
   docs.trash = { items: s.trash }
-  for (const b of Object.values(s.boards)) docs['board-' + b.id] = { board: b }
-  for (const l of Object.values(s.lists)) docs['list-' + l.id] = { list: l, cards: l.cardIds.map((id) => s.cards[id]).filter(Boolean) }
+  // A shared project's board and lists go to the project (p/<projectId>/…), see docids.ts.
+  const at = (projectId: string | undefined, doc: string) => (projectId ? sharedDocId(projectId, doc) : doc)
+  const listProject = new Map<string, string>()
+  for (const b of Object.values(s.boards)) {
+    const { projectId, ...board } = b
+    docs[at(projectId, 'board-' + b.id)] = { board }
+    if (projectId) for (const l of b.listIds) listProject.set(l, projectId)
+  }
+  const sharedActivity = new Map<string, AppState['activity']>()
+  for (const a of s.activity) {
+    const projectId = s.boards[a.boardId]?.projectId
+    if (projectId) sharedActivity.set(projectId, [...(sharedActivity.get(projectId) ?? []), a])
+  }
+  for (const [projectId, items] of sharedActivity) docs[sharedDocId(projectId, 'activity')] = { items: items.slice(0, 100) }
+  for (const l of Object.values(s.lists)) {
+    const { projectId, ...list } = l
+    docs[at(listProject.get(l.id) ?? projectId, 'list-' + l.id)] = { list, cards: l.cardIds.map((id) => s.cards[id]).filter(Boolean) }
+  }
   return docs
 }
 
@@ -55,15 +75,20 @@ export function fromDocs(docs: Record<string, Body>): AppState | null {
   if (!meta) return null
   const state = { ...meta, boards: {}, lists: {}, cards: {}, trash: (docs.trash?.items as AppState['trash']) ?? [] } as AppState
   for (const [id, body] of Object.entries(docs)) {
-    if (id.startsWith('board-')) {
-      const b = body.board as AppState['boards'][string]
-      state.boards[b.id] = b
-    } else if (id.startsWith('list-')) {
-      const l = body.list as AppState['lists'][string]
-      state.lists[l.id] = l
+    const { projectId, doc } = splitDocId(id)
+    if (doc.startsWith('board-')) {
+      const { projectId: _saved, ...b } = body.board as AppState['boards'][string]
+      state.boards[b.id] = projectId ? { ...b, projectId } : b
+    } else if (projectId && doc === 'activity') {
+      state.activity = [...(state.activity ?? []), ...((body.items as AppState['activity']) ?? [])]
+    } else if (doc.startsWith('list-')) {
+      const { projectId: _saved, ...l } = body.list as AppState['lists'][string]
+      state.lists[l.id] = projectId ? { ...l, projectId } : l
       for (const c of body.cards as AppState['cards'][string][]) state.cards[c.id] = c
     }
   }
+  // Own and shared projects' activity together, newest first.
+  state.activity = [...(state.activity ?? [])].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
   // A card saved in two lists (a move whose second write hadn't landed, see cardsFirst) stays in its own list.
   const seen = new Map<string, number>()
   for (const l of Object.values(state.lists)) for (const c of l.cardIds) seen.set(c, (seen.get(c) ?? 0) + 1)
@@ -86,9 +111,15 @@ export function keepCards(prev: AppState, next: AppState): AppState {
   }
   const after = where(next)
   const trashed = new Set(next.trash.map((t) => t.card.id))
+  // Lists of shared projects: when one is gone (the project was left or deleted), so are its cards. They
+  // must not land in this user's own lists.
+  const shared = new Set<string>()
+  for (const b of Object.values(prev.boards)) if (b.projectId) for (const l of b.listIds) shared.add(l)
+  for (const l of Object.values(prev.lists)) if (l.projectId) shared.add(l.id)
   let out = next
   for (const [cardId, listId] of where(prev)) {
     if (after.has(cardId) || trashed.has(cardId) || !prev.cards[cardId]) continue
+    if (!out.lists[listId] && shared.has(listId)) continue
     const target = out.lists[listId] ? listId : out.boards[out.focusBoardId]?.listIds[0]
     if (!target) continue
     if (out === next) out = { ...next, lists: { ...next.lists }, cards: { ...next.cards } }
@@ -110,7 +141,7 @@ function cardsFirst(ids: string[], local: Record<string, string>, synced: Record
     return new Set((body.cards ?? []).map((c) => c.id))
   }
   const gains = (id: string) => {
-    if (!id.startsWith('list-')) return false
+    if (!docName(id).startsWith('list-')) return false
     const before = cardsOf(synced[id])
     return [...cardsOf(local[id])].some((c) => !before.has(c))
   }

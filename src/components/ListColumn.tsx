@@ -343,6 +343,7 @@ export function CardTile({ state, card, dragging, landed, showProject, compact, 
         </div>
       )}
       <div className="card-title">
+        {state.assignedNew?.includes(card.id) && !card.completed && <span className="new-dot" title="新指派給你的卡片" aria-label="新指派給你" />}
         {onComplete && (
           <button
             className={'card-check' + (card.completed ? ' on' : '')}

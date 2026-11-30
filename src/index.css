@@ -4363,3 +4363,37 @@ input.full {
   font-size: 0.85em;
   color: var(--muted);
 }
+
+/* Newly assigned shared cards: a red dot on the card and a count on the 雙層模式 button, until the card is opened. */
+.new-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  border-radius: 999px;
+  background: #ff3b30;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #ff3b30 25%, transparent);
+}
+.top-btn {
+  position: relative;
+}
+.nav-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+.tab-order-locked {
+  width: 74px;
+  text-align: right;
+}

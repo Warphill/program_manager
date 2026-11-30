@@ -1,5 +1,5 @@
 // Extension tabs (擴充分頁): optional full-page tabs that each person turns on for themselves.
-import type { AppState, Extensions, TabId } from './types'
+import type { AppState, Extensions, TabId, ViewKind } from './types'
 
 export function defaultExtensions(): Extensions {
   return { folio: { enabled: false, url: '' }, companyCalendar: { enabled: false } }
@@ -45,4 +45,13 @@ export const TAB_NAMES: Record<TabId, string> = { home: '看板', split: '雙層
 export function tabOrder(tabs: AppState['tabs']): TabId[] {
   const saved = (tabs?.order ?? []).filter((t) => TAB_IDS.includes(t))
   return [...new Set([...saved, ...TAB_IDS])]
+}
+
+export const VIEW_IDS: ViewKind[] = ['board', 'table', 'calendar', 'timeline', 'dashboard', 'review']
+export const VIEW_NAMES: Record<ViewKind, string> = { board: '看板', table: '表格', calendar: '行事曆', timeline: '時間軸', dashboard: '儀表板', review: '回顧' }
+
+/** A board's view tabs in the person's order. */
+export function viewOrder(views: AppState['views']): ViewKind[] {
+  const saved = (views?.order ?? []).filter((v) => VIEW_IDS.includes(v))
+  return [...new Set([...saved, ...VIEW_IDS])]
 }

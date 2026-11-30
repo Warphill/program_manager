@@ -38,7 +38,7 @@ import { CalendarConnect } from './CalendarConnect'
 import { SyncLogPanel } from './SyncLogPanel'
 import { CompanyCalendarSettings, FolioSettings } from './ExtensionSettings'
 import { GrabitConnect } from './GrabitConnect'
-import { TAB_NAMES, extensionsOf, folioUrl, tabOrder } from '../extensions'
+import { TAB_NAMES, VIEW_NAMES, extensionsOf, folioUrl, tabOrder, viewOrder } from '../extensions'
 import type { CalendarAccount } from '../calendar'
 
 interface Props {
@@ -113,7 +113,7 @@ const PAGE_INTROS: Partial<Record<Page, string>> = {
   card: '卡片的外框樣式，以及標籤要顯示文字還是只顯示色條。',
   json: '把目前的外觀存成一段文字，傳給朋友；朋友貼上就能套用一樣的外觀。',
   auto: '讓卡片自己移動，不用每天手動整理。',
-  tabs: '決定畫面最上方要顯示哪些按鈕，以及它們的先後順序。用箭頭往前、往後移。',
+  tabs: '決定畫面最上方的按鈕，和打開看板後那排檢視（看板、表格…）要顯示哪些、怎麼排。用箭頭往前、往後移。',
 }
 
 /** Settings drawer: a menu of grouped rows; each opens its own page. */
@@ -177,7 +177,7 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar, on
                   icon={<ArrowUpDown size={16} />}
                   color="#5e5ce6"
                   label="排列與顯示"
-                  hint="調整上方按鈕的順序，或把用不到的藏起來"
+                  hint="調整上方按鈕和看板檢視的順序，或把用不到的藏起來"
                   onClick={() => setPage('tabs')}
                 />
                 <Row
@@ -471,44 +471,87 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar, on
   )
 }
 
-/** 設定 › 上方的分頁 › 排列與顯示: order the top buttons and hide the ones not needed. */
-function TabsSettings({ state, dispatch, userId }: { state: AppState; dispatch: (a: Action) => void; userId?: string }) {
-  const order = tabOrder(state.tabs)
-  const hidden = state.tabs?.hidden ?? []
-  const save = (next: { order?: TabId[]; hidden?: TabId[] }) => dispatch({ type: 'setTabs', tabs: { order, hidden, ...next } })
+/** Rows to put in order (arrows) and show or hide (switch). `locked` ones can't be hidden. */
+function OrderList<T extends string>({
+  order,
+  hidden,
+  names,
+  notes = {},
+  locked = [],
+  onChange,
+}: {
+  order: T[]
+  hidden: T[]
+  names: Record<T, string>
+  notes?: Partial<Record<T, string>>
+  locked?: T[]
+  onChange: (next: { order: T[]; hidden: T[] }) => void
+}) {
   const move = (i: number, by: number) => {
     const next = [...order]
     const [t] = next.splice(i, 1)
     next.splice(i + by, 0, t)
-    save({ order: next })
+    onChange({ order: next, hidden })
   }
+  return (
+    <div className="tab-order">
+      {order.map((t, i) => (
+        <div key={t} className="tab-order-row">
+          <div className="tab-order-text">
+            <strong>{names[t]}</strong>
+            {notes[t] && <span className="muted small">{notes[t]}</span>}
+          </div>
+          <button className="icon-btn" disabled={i === 0} aria-label={`${names[t]}往前`} title="往前" onClick={() => move(i, -1)}>
+            <ArrowUp size={16} />
+          </button>
+          <button className="icon-btn" disabled={i === order.length - 1} aria-label={`${names[t]}往後`} title="往後" onClick={() => move(i, 1)}>
+            <ArrowDown size={16} />
+          </button>
+          {locked.includes(t) ? (
+            <span className="tab-order-locked muted small">一定顯示</span>
+          ) : (
+            <Toggle
+              label="顯示"
+              checked={!hidden.includes(t)}
+              onChange={(on) => onChange({ order, hidden: on ? hidden.filter((x) => x !== t) : [...hidden, t] })}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** 設定 › 上方的分頁 › 排列與顯示: the top buttons, and the view tabs inside a board. */
+function TabsSettings({ state, dispatch, userId }: { state: AppState; dispatch: (a: Action) => void; userId?: string }) {
   // Folio and the company calendar show only once they are set up on their own pages.
   const notReady: Partial<Record<TabId, string>> = {
     folio: folioUrl(state.extensions) ? undefined : '還沒打開：到「Folio 筆記」填好網址後才會出現',
     company: userId && extensionsOf(state.extensions).companyCalendar.enabled ? undefined : '還沒打開：到「公司行事曆」打開後才會出現',
   }
   return (
-    <section className="tab-order">
-      {order.map((t, i) => (
-        <div key={t} className="tab-order-row">
-          <div className="tab-order-text">
-            <strong>{TAB_NAMES[t]}</strong>
-            {notReady[t] && <span className="muted small">{notReady[t]}</span>}
-          </div>
-          <button className="icon-btn" disabled={i === 0} aria-label={`${TAB_NAMES[t]}往前`} title="往前" onClick={() => move(i, -1)}>
-            <ArrowUp size={16} />
-          </button>
-          <button className="icon-btn" disabled={i === order.length - 1} aria-label={`${TAB_NAMES[t]}往後`} title="往後" onClick={() => move(i, 1)}>
-            <ArrowDown size={16} />
-          </button>
-          <Toggle
-            label="顯示"
-            checked={!hidden.includes(t)}
-            onChange={(on) => save({ hidden: on ? hidden.filter((x) => x !== t) : [...hidden, t] })}
-          />
-        </div>
-      ))}
-      <p className="muted small">藏起來的按鈕不會消失：左上角的 Mothership 標誌一樣可以回到看板首頁。</p>
-    </section>
+    <>
+      <section>
+        <div className="field-label">畫面最上方的按鈕</div>
+        <OrderList
+          order={tabOrder(state.tabs)}
+          hidden={state.tabs?.hidden ?? []}
+          names={TAB_NAMES}
+          notes={notReady}
+          onChange={(tabs) => dispatch({ type: 'setTabs', tabs })}
+        />
+        <p className="muted small">藏起來的按鈕不會消失：左上角的 Mothership 標誌一樣可以回到看板首頁。</p>
+      </section>
+      <section>
+        <div className="field-label">打開看板後的檢視（看板、表格、行事曆…）</div>
+        <OrderList
+          order={viewOrder(state.views)}
+          hidden={state.views?.hidden ?? []}
+          names={VIEW_NAMES}
+          locked={['board']}
+          onChange={(views) => dispatch({ type: 'setViews', views })}
+        />
+      </section>
+    </>
   )
 }

@@ -47,6 +47,10 @@ export function toDocs(s: AppState): Record<string, Body> {
       extensions: s.extensions,
       assignedSeen: s.assignedSeen?.slice(-500),
       tabs: s.tabs,
+      views: s.views,
+      sharedStarted: s.sharedStarted && Object.fromEntries(Object.entries(s.sharedStarted).filter(([id]) => s.cards[id])),
+      assignedNew: s.assignedNew?.filter((id) => s.cards[id]),
+      sharedCalHash: s.sharedCalHash,
     },
   }
   // Its own document so a full trash never pushes `meta` past the size cap.

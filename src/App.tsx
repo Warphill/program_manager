@@ -6,6 +6,7 @@ import {
   ChartColumn,
   ChartGantt,
   ChevronRight,
+  ExternalLink,
   CalendarDays,
   Cloud,
   CloudAlert,
@@ -202,6 +203,8 @@ export default function App({ account }: { account: Account | null }) {
   const showCompany = ext === 'companyCalendar' && companyOn
   const showExt = (ext === 'folio' && !!folio) || showCompany
   const showFolio = ext === 'folio' && !!folio
+  /** Top bar's reload button on Folio / 公司行事曆. */
+  const [extReloads, setExtReloads] = useState(0)
   const openFolio = () => {
     setExt('folio')
     setFolioLoaded(true)
@@ -283,7 +286,24 @@ export default function App({ account }: { account: Account | null }) {
           </select>
         )}
         <span className="spacer" />
-        <button className="top-btn" onClick={() => setAppearanceOpen(true)}>
+        {showExt && (
+          <button className="top-btn icon-only" title={showFolio ? '重新載入 Folio' : '重新讀取公司行事曆'} aria-label="重新載入" onClick={() => setExtReloads((n) => n + 1)}>
+            <RefreshCw size={16} />
+          </button>
+        )}
+        {showFolio && (
+          <a className="top-btn icon-only" href={folio} target="_blank" rel="noopener noreferrer" title="在新視窗開啟 Folio" aria-label="在新視窗開啟 Folio">
+            <ExternalLink size={16} />
+          </a>
+        )}
+        <button
+          className="top-btn"
+          title={showCompany ? '設定（公司行事曆）' : '設定'}
+          onClick={() => {
+            if (showCompany) setSettingsPage('company')
+            setAppearanceOpen(true)
+          }}
+        >
           <Settings size={16} /> <span className="btn-label">設定</span>
         </button>
         <SyncBadge status={sync.status} error={sync.error} />
@@ -295,12 +315,13 @@ export default function App({ account }: { account: Account | null }) {
         {(members.me ?? me) && <Avatar member={(members.me ?? me)!} size={30} />}
       </header>
 
-      {folio && folioLoaded && <FolioView url={folio} hidden={!showFolio} />}
+      {folio && folioLoaded && <FolioView url={folio} hidden={!showFolio} reloads={extReloads} />}
       {account && companyOn && companyLoaded && <CompanyCalendarView
           userId={account.id}
           hidden={!showCompany}
           cards={datedCards(state)}
           openCard={setOpenCardId}
+          reloads={extReloads}
           onSetup={() => {
             setSettingsPage('company')
             setAppearanceOpen(true)

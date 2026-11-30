@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Building2, ChevronLeft, ChevronRight, MapPin, RefreshCw, Settings, SquareKanban } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MapPin, SquareKanban } from 'lucide-react'
 import { loadCompanyCalendar, loadCompanyKey, missingTable } from '../companyCalendar'
 import type { CompanySnapshot } from '../companyCalendar'
 import { eventsByDay, monthDays } from '../companyEvents'
@@ -29,6 +29,7 @@ export function CompanyCalendarView({
   onSetup,
   cards,
   openCard,
+  reloads,
 }: {
   userId: string
   hidden: boolean
@@ -36,12 +37,13 @@ export function CompanyCalendarView({
   /** Mothership cards with a date, shown on the same grid (display only; nothing goes to the company calendar). */
   cards: CalendarCard[]
   openCard: (id: string) => void
+  /** Bumped by the top bar's reload button. */
+  reloads: number
 }) {
   const [showCards, setShowCards] = useState(true)
   const [offset, setOffset] = useState(0) // months from this month
   const [snap, setSnap] = useState<Loaded | null>(null)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
   const fetchNow = useCallback(
     () =>
       Promise.all([loadCompanyCalendar(userId), loadCompanyKey(userId)]).then(
@@ -53,14 +55,10 @@ export function CompanyCalendarView({
       ),
     [userId],
   )
-  const reload = () => {
-    setBusy(true)
-    void fetchNow().finally(() => setBusy(false))
-  }
-  // Read again each time the tab is shown, so it picks up what the phone sent in the meantime.
+  // Read again each time the tab is shown (and on the top bar's reload), so it picks up what the phone sent.
   useEffect(() => {
     if (!hidden) void fetchNow()
-  }, [hidden, fetchNow])
+  }, [hidden, fetchNow, reloads])
 
   const now = snap ? new Date(snap.readAt) : null
   const today = now ? ymd(now) : ''
@@ -94,23 +92,6 @@ export function CompanyCalendarView({
 
   return (
     <main className="ext-page" hidden={hidden}>
-      <div className="ext-bar">
-        <span className="ext-title">
-          <Building2 size={18} /> 公司行事曆
-        </span>
-        <span className="ext-host">{snap?.receivedAt ? `iPhone ${ago(snap.receivedAt, snap.readAt)}送來` : ''}</span>
-        <span className="spacer" />
-        <label className="company-toggle" title="把 Mothership 裡有日期的卡片也放在格子上（只顯示，不會寫進公司行事曆）">
-          <input type="checkbox" checked={showCards} onChange={(e) => setShowCards(e.target.checked)} />
-          <span>顯示我的卡片</span>
-        </label>
-        <button className="btn" disabled={busy} onClick={reload} title="重新讀取">
-          <RefreshCw size={14} /> <span className="btn-label">重新讀取</span>
-        </button>
-        <button className="btn" onClick={onSetup} title="公司行事曆設定">
-          <Settings size={14} /> <span className="btn-label">設定</span>
-        </button>
-      </div>
       <div className="company-cal">
         {error && <p className="error-text">{error}</p>}
         {hint && (
@@ -138,6 +119,12 @@ export function CompanyCalendarView({
                 回到這個月
               </button>
             )}
+            <span className="spacer" />
+            {snap?.receivedAt && <span className="muted small">iPhone {ago(snap.receivedAt, snap.readAt)}送來</span>}
+            <label className="company-toggle" title="把 Mothership 裡有日期的卡片也放在格子上（只顯示，不會寫進公司行事曆）">
+              <input type="checkbox" checked={showCards} onChange={(e) => setShowCards(e.target.checked)} />
+              <span>顯示我的卡片</span>
+            </label>
           </div>
         )}
         {pastSent && <p className="muted small">iPhone 每次送來接下來 300 筆行程，目前最遠到 {lastSent.slice(5).replace('-', '/')}，之後的還沒送來。</p>}

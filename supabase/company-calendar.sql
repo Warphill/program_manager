@@ -19,6 +19,12 @@ create table if not exists public.company_calendar (
   received_at timestamptz not null default now()
 );
 
+-- Added with the ready-made Shortcut, which sends every calendar on the phone: the person ticks which ones to keep.
+-- calendars: names to keep (null = not chosen yet, keep none); events without a calendar name are always kept
+-- (a hand-built Shortcut that already picks the calendar). seen: every calendar name the phone has sent.
+alter table public.company_calendar_keys add column if not exists calendars text[];
+alter table public.company_calendar add column if not exists seen text[] not null default '{}';
+
 grant select, insert, update, delete on public.company_calendar_keys to authenticated;
 grant select, delete on public.company_calendar to authenticated;
 
@@ -47,8 +53,9 @@ create policy "read own events" on public.company_calendar
 create policy "delete own events" on public.company_calendar
   for delete to authenticated using (auth.uid() = user_id);
 
--- p_events: a JSON array of { title, start, end, allDay, location }, or that array as a JSON string
--- (some Shortcuts setups send it as text). Only those five fields are kept.
+-- p_events: a JSON array of { title, start, end, allDay, location, calendar }, that array as a JSON string, or
+-- text with one such JSON object per line (what the ready-made Shortcut sends). Only those fields are kept, and
+-- only for the calendars the person ticked.
 create or replace function public.company_calendar_push(p_key text, p_events jsonb)
 returns jsonb
 language plpgsql
@@ -59,13 +66,30 @@ declare
   owner uuid;
   evs jsonb := p_events;
   kept jsonb;
+  wanted text[];
+  names text[];
+  raw text;
 begin
-  select user_id into owner from public.company_calendar_keys where key = p_key;
+  select user_id, calendars into owner, wanted from public.company_calendar_keys where key = p_key;
   if owner is null then
     raise exception 'invalid connection code' using errcode = '28000';
   end if;
   if jsonb_typeof(evs) = 'string' then
-    evs := (evs #>> '{}')::jsonb;
+    raw := evs #>> '{}';
+    if octet_length(raw) > 512000 then
+      raise exception 'too many events' using errcode = '22023';
+    end if;
+    begin
+      evs := raw::jsonb;
+    exception when others then
+      -- One JSON object per line.
+      select coalesce(jsonb_agg(line::jsonb), '[]'::jsonb) into evs
+        from regexp_split_to_table(raw, E'\r?\n') line
+        where btrim(line) like '{%';
+    end;
+    if jsonb_typeof(evs) = 'object' and not evs ? 'events' then
+      evs := jsonb_build_array(evs);
+    end if;
   end if;
   if jsonb_typeof(evs) = 'object' and evs ? 'events' then
     evs := evs -> 'events';
@@ -76,6 +100,10 @@ begin
   if jsonb_array_length(evs) > 1000 or octet_length(evs::text) > 512000 then
     raise exception 'too many events' using errcode = '22023';
   end if;
+  select coalesce(array_agg(distinct left(e ->> 'calendar', 200)), '{}')
+    into names
+    from jsonb_array_elements(evs) e
+    where jsonb_typeof(e) = 'object' and coalesce(e ->> 'calendar', '') <> '';
   select coalesce(jsonb_agg(jsonb_build_object(
       'title', left(coalesce(e ->> 'title', ''), 300),
       'start', left(coalesce(e ->> 'start', ''), 40),
@@ -84,10 +112,11 @@ begin
       'location', left(coalesce(e ->> 'location', ''), 300))), '[]'::jsonb)
     into kept
     from jsonb_array_elements(evs) e
-    where jsonb_typeof(e) = 'object';
-  insert into public.company_calendar (user_id, events, received_at) values (owner, kept, now())
-    on conflict (user_id) do update set events = excluded.events, received_at = excluded.received_at;
-  return jsonb_build_object('ok', true, 'count', jsonb_array_length(kept));
+    where jsonb_typeof(e) = 'object'
+      and (coalesce(e ->> 'calendar', '') = '' or left(e ->> 'calendar', 200) = any (coalesce(wanted, '{}')));
+  insert into public.company_calendar (user_id, events, seen, received_at) values (owner, kept, names, now())
+    on conflict (user_id) do update set events = excluded.events, seen = excluded.seen, received_at = excluded.received_at;
+  return jsonb_build_object('ok', true, 'count', jsonb_array_length(kept), 'calendars', to_jsonb(names));
 end;
 $$;
 

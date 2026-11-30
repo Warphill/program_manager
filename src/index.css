@@ -4046,3 +4046,12 @@ input.full {
   gap: 8px;
   padding: 4px 0;
 }
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.company-steps .btn {
+  margin-top: 4px;
+}

@@ -240,11 +240,10 @@ Mothership 不用開著：做完下面「不開 App 也同步」後，最多 5 �
 
 適合公司行事曆在公司網路裡面（例如要 VPN 的 Exchange），Mothership 的雲端連不進去、但 iPhone 看得到的情況。iPhone 用「捷徑」每天定時把接下來 3 週的行程送到 Mothership，上方「公司行事曆」分頁就會列出來。只顯示，不會寫回公司行事曆，也不會變成卡片。
 
-1. Supabase → **SQL Editor** → **New query**，貼上 [`supabase/company-calendar.sql`](supabase/company-calendar.sql) 全部內容 → **Run**（只要做一次）。
-2. Mothership → **設定 → 擴充分頁 → 公司行事曆**：打開開關 → **產生連接碼**。
-3. 照同一頁下面的步驟在 iPhone 的「捷徑」App 建立捷徑和自動化（網址、apikey、連接碼都可以從那一頁複製）。
+1. Supabase → **SQL Editor** → **New query**，貼上 [`supabase/company-calendar.sql`](supabase/company-calendar.sql) 全部內容 → **Run**（只要做一次；之後這個檔案有更新時再跑一次）。
+2. Mothership → **設定 → 擴充分頁 → 公司行事曆**：打開開關 →「開始設定」，照那一頁的 4 步做：在 Mac 下載做好的捷徑檔、在終端機貼一行指令簽名、AirDrop 到 iPhone 加入並貼上連接碼、勾選哪幾個是公司的行事曆、設定每天自動執行。
 
-送過去的只有標題、時間和地點，存在你自己的 Supabase，請先確認符合公司的資料規定。每個人用自己的連接碼，只看得到自己手機送來的行程。
+捷徑檔是 `public/company-calendar.shortcut`，由 `python3 scripts/make_shortcut.py` 依 `.env.production` 的 Supabase 網址產生；換了 Supabase 專案要重新產生。捷徑會送出手機上所有行事曆的名稱，但只有勾選的行事曆內容會存下來（只有標題、時間、地點），請先確認符合公司的資料規定。每個人用自己的連接碼，只看得到自己手機送來的行程。
 
 ## 把 claude.ai 版的資料搬過來
 

@@ -25,6 +25,20 @@ export interface Comment {
   createdAt: string
 }
 
+/** A file attached to a card. Only a reference: the file stays in Grabit, opened with each viewer's own Grabit key. */
+export interface CardAttachment {
+  provider: 'grabit'
+  /** Grabit file id (stable across moves and renames). */
+  fileId: number
+  /** File name when attached, shown even to people who can't open it. */
+  name: string
+  /** LINE group it came from, when attached. */
+  source?: string
+  linkedAt: string
+  /** Member id of who attached it. */
+  linkedBy?: string
+}
+
 export interface Card {
   id: ID
   listId: ID
@@ -41,6 +55,8 @@ export interface Card {
   comments: Comment[]
   /** Custom field values keyed by CustomField id (Premium feature). */
   customFields: Record<ID, string>
+  /** Grabit files attached to this card (references only). */
+  attachments?: CardAttachment[]
   /** Card cover color (Premium feature); null = no cover. */
   cover: string | null
   /** Project (board) the card belongs to; kept while it sits in a focus list. */

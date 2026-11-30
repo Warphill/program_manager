@@ -4262,3 +4262,80 @@ input.full {
     display: none;
   }
 }
+
+/* ---------- Grabit attachments ---------- */
+.attachment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+}
+.attachment-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.attachment-name:hover {
+  text-decoration: underline;
+}
+.attachment.unavailable .attachment-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.grabit-picker {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.grabit-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.grabit-picker-head h3 {
+  margin: 0;
+}
+.grabit-list {
+  max-height: 50vh;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+}
+.grabit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.grabit-row:hover {
+  background: var(--hover);
+}
+.grabit-row.already {
+  opacity: 0.6;
+  cursor: default;
+}
+.grabit-row-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.grabit-row-main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.grabit-picker-foot {
+  margin-top: 4px;
+}

@@ -14,6 +14,7 @@ import {
   Moon,
   NotebookPen,
   Palette,
+  Paperclip,
   ScrollText,
   RotateCcw,
   Sparkles,
@@ -33,6 +34,7 @@ import { BeamupConnect } from './BeamupConnect'
 import { CalendarConnect } from './CalendarConnect'
 import { SyncLogPanel } from './SyncLogPanel'
 import { CompanyCalendarSettings, FolioSettings } from './ExtensionSettings'
+import { GrabitConnect } from './GrabitConnect'
 import { extensionsOf } from '../extensions'
 import type { CalendarAccount } from '../calendar'
 
@@ -49,7 +51,7 @@ interface Props {
   initialPage?: Page
 }
 
-export type Page = 'theme' | 'text' | 'layout' | 'card' | 'calendar' | 'beamup' | 'members' | 'backup' | 'json' | 'synclog' | 'auto' | 'folio' | 'company'
+export type Page = 'theme' | 'text' | 'layout' | 'card' | 'calendar' | 'beamup' | 'members' | 'backup' | 'json' | 'synclog' | 'auto' | 'folio' | 'company' | 'grabit'
 
 const PAGE_TITLES: Record<Page, string> = {
   theme: '主題與顏色',
@@ -65,6 +67,7 @@ const PAGE_TITLES: Record<Page, string> = {
   auto: '自動整理',
   folio: 'Folio 筆記',
   company: '公司行事曆',
+  grabit: 'Grabit',
 }
 const MODE_NAMES: Record<Theme['mode'], string> = { light: '淺色', dark: '深色', system: '跟隨系統' }
 const CARD_STYLE_NAMES: Record<Theme['cardStyle'], string> = { shadow: '陰影', flat: '平面', outline: '線框', glass: '玻璃' }
@@ -197,6 +200,7 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar, on
                     />
                   )}
                   <Row icon={<Sparkles size={16} />} color="#30b0c7" label="Beamup" hint="在 Beamup 記下的待辦，自動變成這裡的卡片" onClick={() => setPage('beamup')} />
+                  <Row icon={<Paperclip size={16} />} color="#34c759" label="Grabit" hint="把 LINE 裡收到的檔案，加到卡片當附件" onClick={() => setPage('grabit')} />
                 </SettingsGroup>
               )}
               <SettingsGroup title="自動整理">
@@ -390,6 +394,7 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar, on
           {page === 'backup' && <DataTransfer state={state} dispatch={dispatch} />}
           {page === 'synclog' && <SyncLogPanel />}
           {page === 'folio' && <FolioSettings state={state} dispatch={dispatch} />}
+          {page === 'grabit' && userId && <GrabitConnect userId={userId} />}
           {page === 'company' && <CompanyCalendarSettings state={state} dispatch={dispatch} userId={userId} />}
           {page === 'auto' && (
             <section>

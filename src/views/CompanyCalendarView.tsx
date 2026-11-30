@@ -1,22 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Building2, MapPin, RefreshCw } from 'lucide-react'
-import { loadCompanyCalendar, missingTable } from '../companyCalendar'
+import { Building2, MapPin, RefreshCw, Settings } from 'lucide-react'
+import { loadCompanyCalendar, loadCompanyKey, missingTable } from '../companyCalendar'
 import type { CompanySnapshot } from '../companyCalendar'
 import { eventsByDay } from '../companyEvents'
+import type { CompanyEvent } from '../companyEvents'
 
-const DAYS = 21
+const WEEKS = 3
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
-function localToday(): string {
-  const d = new Date()
+function ymd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-function dayLabel(date: string, today: string): string {
-  const d = new Date(date + 'T00:00:00')
-  const base = `${d.getMonth() + 1}/${d.getDate()}（${WEEKDAYS[d.getDay()]}）`
-  const diff = Math.round((d.getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000)
-  return diff === 0 ? `今天 ${base}` : diff === 1 ? `明天 ${base}` : base
+/** Sunday of this week, then WEEKS weeks of days. */
+function gridDays(today: Date): string[] {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay())
+  return Array.from({ length: WEEKS * 7 }, (_, i) => ymd(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)))
 }
 
 function ago(iso: string, now: number): string {
@@ -26,17 +25,18 @@ function ago(iso: string, now: number): string {
   return `${Math.round(mins / 1440)} 天前`
 }
 
-/** 擴充分頁 › 公司行事曆: the next three weeks of the company calendar, read-only, as last sent by the iPhone. */
-export function CompanyCalendarView({ userId, hidden }: { userId: string; hidden: boolean }) {
-  /** The snapshot and when it was read (for "updated N hours ago"). */
-  const [snap, setSnap] = useState<(CompanySnapshot & { readAt: number }) | null>(null)
+type Loaded = CompanySnapshot & { readAt: number; chosen: string[] | null; connected: boolean }
+
+/** 擴充分頁 › 公司行事曆: three weeks of the company calendar as a calendar grid, read-only, as last sent by the iPhone. */
+export function CompanyCalendarView({ userId, hidden, onSetup }: { userId: string; hidden: boolean; onSetup: () => void }) {
+  const [snap, setSnap] = useState<Loaded | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const fetchNow = useCallback(
     () =>
-      loadCompanyCalendar(userId).then(
-        (s) => {
-          setSnap({ ...s, readAt: Date.now() })
+      Promise.all([loadCompanyCalendar(userId), loadCompanyKey(userId)]).then(
+        ([s, k]) => {
+          setSnap({ ...s, readAt: Date.now(), chosen: k?.calendars ?? null, connected: !!k })
           setError('')
         },
         (e) => setError(missingTable(e) ? '還差一步：到 Supabase 的 SQL Editor 執行 repo 裡的 supabase/company-calendar.sql。' : `讀不到公司行事曆：${(e as { message?: string }).message ?? e}`),
@@ -52,48 +52,81 @@ export function CompanyCalendarView({ userId, hidden }: { userId: string; hidden
     if (!hidden) void fetchNow()
   }, [hidden, fetchNow])
 
-  const today = localToday()
-  const days = snap ? eventsByDay(snap.events, today, DAYS) : []
+  const now = snap ? new Date(snap.readAt) : null
+  const today = now ? ymd(now) : ''
+  const days = now ? gridDays(now) : []
+  const byDay = new Map<string, CompanyEvent[]>()
+  if (snap && days.length) for (const d of eventsByDay(snap.events, days[0], days.length)) byDay.set(d.date, d.events)
   const stale = !!snap?.receivedAt && snap.readAt - Date.parse(snap.receivedAt) > 36 * 3600000
+  // Why the calendar might be empty, most likely first.
+  const hint = !snap
+    ? ''
+    : !snap.connected || !snap.receivedAt
+      ? '還沒收到 iPhone 送來的行事曆。到設定照步驟安裝捷徑，並在捷徑 App 點一次「公司行事曆」。'
+      : snap.seen.length > 0 && !(snap.chosen ?? []).some((c) => snap.seen.includes(c))
+        ? `iPhone 已經送來了（${snap.seen.join('、')}），但還沒勾選哪一個是公司的行事曆，所以內容沒有存下來。按「設定」勾選後，回 iPhone 再點一次捷徑。`
+        : snap.events.length === 0
+          ? '勾選的行事曆裡沒有接下來的行程。如果不對，按「設定」確認勾的是公司那一個。'
+          : ''
+
   return (
     <main className="ext-page" hidden={hidden}>
       <div className="ext-bar">
         <span className="ext-title">
           <Building2 size={18} /> 公司行事曆
         </span>
-        <span className="ext-host">{snap?.receivedAt ? `手機 ${ago(snap.receivedAt, snap.readAt)}更新` : ''}</span>
+        <span className="ext-host">{snap?.receivedAt ? `iPhone ${ago(snap.receivedAt, snap.readAt)}送來` : ''}</span>
         <span className="spacer" />
         <button className="btn" disabled={busy} onClick={reload} title="重新讀取">
           <RefreshCw size={14} /> <span className="btn-label">重新讀取</span>
         </button>
+        <button className="btn" onClick={onSetup} title="公司行事曆設定">
+          <Settings size={14} /> <span className="btn-label">設定</span>
+        </button>
       </div>
       <div className="company-cal">
         {error && <p className="error-text">{error}</p>}
-        {snap && !snap.receivedAt && !error && (
-          <p className="muted">還沒收到手機送來的行事曆。到「設定 → 擴充分頁 → 公司行事曆」照步驟設定 iPhone 捷徑。</p>
+        {hint && (
+          <div className="company-hint">
+            <span>{hint}</span>
+            <button className="btn small primary" onClick={onSetup}>
+              去設定
+            </button>
+          </div>
         )}
-        {stale && <p className="error-text">已經超過一天半沒有收到手機的更新，行程可能不是最新的。確認 iPhone 捷徑的自動化還開著。</p>}
-        {snap?.receivedAt && days.length === 0 && <p className="muted">接下來 {DAYS} 天沒有行程。</p>}
-        {days.map((d) => (
-          <section key={d.date} className={'company-day' + (d.date === today ? ' today' : '')}>
-            <h4>{dayLabel(d.date, today)}</h4>
-            <ul>
-              {d.events.map((e, i) => (
-                <li key={i}>
-                  <span className="company-time">{e.time ?? '整天'}</span>
-                  <span className="company-what">
-                    <strong>{e.title}</strong>
-                    {e.location && (
-                      <span className="muted small">
-                        <MapPin size={12} /> {e.location}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        {stale && <p className="error-text">已經超過一天半沒有收到 iPhone 的更新，行程可能不是最新的。確認捷徑的自動化還開著。</p>}
+        {days.length > 0 && (
+          <div className="company-grid" role="grid" aria-label="公司行事曆，接下來三週">
+            {WEEKDAYS.map((w) => (
+              <div key={w} className="company-grid-head" role="columnheader">
+                {w}
+              </div>
+            ))}
+            {days.map((d) => {
+              const evs = byDay.get(d) ?? []
+              const [, m, dd] = d.split('-').map(Number)
+              return (
+                <div key={d} role="gridcell" className={'company-cell' + (d === today ? ' today' : '') + (d < today ? ' past' : '') + (evs.length ? '' : ' empty')}>
+                  <div className="company-date">
+                    {dd === 1 || d === days[0] ? `${m}/${dd}` : dd}
+                    <span className="company-dow">（{WEEKDAYS[new Date(d + 'T00:00:00').getDay()]}）</span>
+                  </div>
+                  {evs.map((e, i) => (
+                    <div key={i} className={'company-event' + (e.time ? '' : ' all-day')} title={[e.time ?? '整天', e.title, e.location].filter(Boolean).join(' · ')}>
+                      {e.time && <span className="company-time">{e.time.split('–')[0]}</span>}
+                      <span className="company-what">{e.title}</span>
+                      {e.location && (
+                        <span className="company-loc">
+                          <MapPin size={10} /> {e.location}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )
+            })}
+          </div>
+        )}
         <p className="muted small">唯讀：這裡只顯示公司行事曆，不會寫回去，也不會變成卡片。</p>
       </div>
     </main>

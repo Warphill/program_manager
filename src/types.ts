@@ -220,6 +220,14 @@ export interface AppState {
   extensions?: Extensions
   /** The buttons at the top (看板, 雙層模式, Folio, 公司行事曆): their order, and which ones are hidden. */
   tabs?: { order: TabId[]; hidden: TabId[] }
+  /** The view tabs inside a board (看板, 表格, …): their order, and which ones are hidden (看板 never is). */
+  views?: { order: ViewKind[]; hidden: ViewKind[] }
+  /** Shared cards already moved up to 進行中 on their start date for this user (card id → that start date). */
+  sharedStarted?: Record<ID, string>
+  /** Shared cards assigned to this user on their own calendar: what was last written there (card id → hash). */
+  sharedCalHash?: Record<ID, string | null>
+  /** Newly assigned shared cards not opened yet: they carry a red dot. */
+  assignedNew?: ID[]
   /** Shared cards assigned to this user that were already put in the top 待辦 list once (not put there again). */
   assignedSeen?: ID[]
 }

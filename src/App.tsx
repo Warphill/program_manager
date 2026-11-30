@@ -32,7 +32,7 @@ import {
 } from 'lucide-react'
 import type { Board, BoardBackground, ExtensionKind, Filter, ID, ViewKind } from './types'
 import { datedCards } from './views/companyCards'
-import { BOARD_TEMPLATES, LABEL_COLORS, assignedCards, cardBoard, doneDate, emptyFilter, useAppStore } from './store'
+import { BOARD_TEMPLATES, LABEL_COLORS, assignedCards, cardBoard, unreadAssigned, doneDate, emptyFilter, useAppStore } from './store'
 import type { Action } from './store'
 import { BACKGROUND_PRESETS, backgroundCss, defaultBackground, labelStyle, themeVars } from './theme'
 import { Avatar, BrandMark, InlineEdit } from './components/common'
@@ -52,7 +52,7 @@ import { ReviewView } from './views/ReviewView'
 import { SplitView } from './views/SplitView'
 import { FolioView } from './views/FolioView'
 import { CompanyCalendarView } from './views/CompanyCalendarView'
-import { extensionsOf, folioUrl, tabOrder } from './extensions'
+import { extensionsOf, folioUrl, tabOrder, viewOrder } from './extensions'
 import { useCloudSync } from './sync'
 import { useInbox } from './inbox'
 import { useCalendarSync } from './calendar'
@@ -207,6 +207,11 @@ export default function App({ account }: { account: Account | null }) {
     setFolioLoaded(true)
   }
   const openCard = openCardId ? state.cards[openCardId] : undefined
+  // Opening a newly assigned card clears its red dot.
+  useEffect(() => {
+    if (openCardId) dispatch({ type: 'readAssigned', cardId: openCardId })
+  }, [openCardId, dispatch])
+  const unread = unreadAssigned(state).length
   const me = state.members.find((m) => m.id === state.currentMemberId)
   const shared = board?.projectId ? projects.projects[board.projectId] : undefined
   const readOnly = isReadOnlyBoard(board)
@@ -237,6 +242,11 @@ export default function App({ account }: { account: Account | null }) {
               ) : t === 'split' ? (
                 <button key={t} className={'top-btn' + (isSplit && !showExt ? ' active' : '')} aria-pressed={isSplit && !showExt} title="雙層模式" onClick={() => setBoardId(state.focusBoardId)}>
                   <Rows2 size={16} /> <span className="btn-label">雙層模式</span>
+                  {unread > 0 && (
+                    <span className="nav-dot" title={`${unread} 張新指派給你的卡片`} aria-label={`${unread} 張新指派給你的卡片`}>
+                      {unread}
+                    </span>
+                  )}
                 </button>
               ) : t === 'folio' ? (
                 folio && (
@@ -331,7 +341,10 @@ export default function App({ account }: { account: Account | null }) {
                   onSave={(title) => dispatch({ type: 'renameBoard', boardId: board.id, title })}
                 />
                 <nav className="tabs">
-                  {VIEWS.map((v) => (
+                  {viewOrder(state.views)
+                    .filter((k) => !state.views?.hidden.includes(k) || k === view)
+                    .map((k) => VIEWS.find((v) => v.kind === k)!)
+                    .map((v) => (
                     <button key={v.kind} className={view === v.kind ? 'tab active' : 'tab'} onClick={() => setView(v.kind)}>
                       {v.icon}
                       <span>{v.name}</span>

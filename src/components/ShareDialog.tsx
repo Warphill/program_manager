@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, Link2, LogOut, Trash2, UserRound, Users, X } from 'lucide-react'
+import { Check, Copy, Link2, LogOut, Trash2, Undo2, UserRound, Users, X } from 'lucide-react'
 import type { Board } from '../types'
 import type { Action } from '../store'
 import { ACCENT_SWATCHES } from '../theme'
@@ -17,7 +17,7 @@ import {
   useProjectsContext,
 } from '../projects'
 import type { Invite, Role } from '../projects'
-import { reloadDocs } from '../supabase'
+import { reloadDocs, supabase } from '../supabase'
 import { Avatar } from './common'
 import { ColorPicker, ConfirmButton, Segmented } from './controls'
 
@@ -64,7 +64,7 @@ export function ShareDialog({ board, dispatch, onClose, onGone }: { board: Board
             </p>
             <ul className="muted small share-notes">
               <li>停在上方待辦／進行中／急件裡、屬於這個看板的卡片，會先送回看板裡，讓每個人都看得到。</li>
-              <li>共用專案的卡片不能拖進個人的上方清單，也不會同步到你的行事曆。</li>
+              <li>共用專案的卡片一樣可以拉到你的上方清單；同事那邊它還是在專案裡。指派給你的卡片會同步到你的行事曆。</li>
               <li>卡片上原本的成員標籤會保留，但只有你看得到；之後請改成指派給加入的同事。</li>
             </ul>
             <button
@@ -154,6 +154,22 @@ export function ShareDialog({ board, dispatch, onClose, onGone }: { board: Board
                 >
                   <LogOut size={14} /> 離開專案
                 </ConfirmButton>
+                {project.myRole === 'owner' && project.members.length === 1 && (
+                  <ConfirmButton
+                    className="btn"
+                    confirmText="再按一次轉回個人看板"
+                    onConfirm={() => act(async () => {
+                      dispatch({ type: 'unshareBoard', boardId: board.id })
+                      // The project is deleted only once the board is safely saved as this user's own again.
+                      if (!(await savedAsOwn(ctx.me!, board))) throw new Error('看板還沒存好，專案先保留著。等右上角顯示已同步後再按一次。')
+                      await deleteProject(project.id)
+                      ctx.refresh()
+                      onClose()
+                    })}
+                  >
+                    <Undo2 size={14} /> 轉回個人看板
+                  </ConfirmButton>
+                )}
                 {project.myRole === 'owner' && (
                   <ConfirmButton
                     className="btn danger"
@@ -170,6 +186,7 @@ export function ShareDialog({ board, dispatch, onClose, onGone }: { board: Board
                 )}
               </div>
               <p className="muted small">
+                {project.members.length === 1 && project.myRole === 'owner' && '只剩你一個人時，可以把專案轉回個人看板，卡片都會留著。'}
                 離開後這個專案會從你的看板列表消失，其他人不受影響；要回來需要新的邀請連結。刪除專案會把看板和卡片從每個人那裡永久移除，無法復原。
               </p>
             </section>
@@ -322,4 +339,16 @@ export function ProfileSection() {
       {note && <p className={note.ok ? 'ok-text' : 'error-text'}>{note.text}</p>}
     </section>
   )
+}
+
+/** Waits (up to about 20 seconds) until the board and its lists are stored among this user's own documents. */
+async function savedAsOwn(userId: string, board: Board): Promise<boolean> {
+  if (!supabase) return false
+  const want = ['board-' + board.id, ...board.listIds.map((l) => 'list-' + l)]
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 1000))
+    const { data } = await supabase.from('user_docs').select('doc_id').eq('user_id', userId).in('doc_id', want)
+    if ((data ?? []).length === want.length) return true
+  }
+  return false
 }

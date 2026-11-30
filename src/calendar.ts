@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AppState, ID } from './types'
 import type { Action, CalendarChange } from './store'
-import { calendarHash, isSharedCard } from './store'
+import { calendarHash, currentAccount, isSharedCard } from './store'
 import { supabase, usesSupabase } from './supabase'
 import type { SyncStatus } from './sync'
 
@@ -96,16 +96,25 @@ export function pendingCalendarWork(state: AppState) {
   const upserts: { cardId: ID; title: string; description: string; startDate: string | null; dueDate: string | null; completed: boolean; time: string | null }[] = []
   const deletes: ID[] = []
   const hashes: Record<ID, string | null> = {}
+  const me = currentAccount()
+  const shared = state.sharedCalHash ?? {}
   for (const c of Object.values(state.cards)) {
-    // Shared project cards aren't written to anyone's calendar (each member would add their own copy); one
-    // that was on this user's calendar before its board was shared is taken off.
-    const want = isSharedCard(state, c) ? null : calendarHash(c)
-    const have = c.calHash ?? null
+    // Shared project cards go only on the calendars of the people they're assigned to; what each person's
+    // calendar holds is remembered in their own data (sharedCalHash), not on the card everyone shares.
+    const isShared = isSharedCard(state, c)
+    const want = isShared ? (me && c.memberIds.includes(me) && !c.archived ? calendarHash(c) : null) : calendarHash(c)
+    const have = isShared ? (c.id in shared ? shared[c.id] : (c.calHash ?? null)) : (c.calHash ?? null)
     if (want === have) continue
     hashes[c.id] = want
     if (want) upserts.push({ cardId: c.id, title: c.title, description: c.description, startDate: c.startDate, dueDate: c.dueDate, completed: c.completed, time: c.time ?? null })
     else deletes.push(c.id)
   }
+  // Shared cards no longer here (left the project, or deleted by someone): off this user's calendar.
+  for (const [id, h] of Object.entries(shared))
+    if (h && !state.cards[id] && !(id in hashes)) {
+      hashes[id] = null
+      deletes.push(id)
+    }
   for (const t of state.trash)
     if (t.card.calHash) {
       hashes[t.card.id] = null

@@ -201,6 +201,7 @@ export type Action =
   | { type: 'setBoardBackground'; boardId: ID; patch: Partial<BoardBackground> }
   | { type: 'setTheme'; patch: Partial<Theme> }
   | { type: 'setTabs'; tabs: NonNullable<AppState['tabs']> }
+  | { type: 'setViews'; views: NonNullable<AppState['views']> }
   | { type: 'setExtension'; kind: ExtensionKind; patch: Partial<Extensions[ExtensionKind]> }
   | { type: 'addMember'; name: string; color: string }
   | { type: 'updateMember'; memberId: ID; patch: Partial<Member> }
@@ -251,6 +252,10 @@ export type Action =
   | { type: 'unpinCard'; cardId: ID }
   /** Shared cards newly assigned to this user: shown in the top 待辦 list once. */
   | { type: 'seeAssigned'; cardIds: ID[] }
+  /** The red dot of a newly assigned card was seen (the card was opened). */
+  | { type: 'readAssigned'; cardId: ID }
+  /** A shared project with only this user left becomes their own board again (ShareDialog deletes the project). */
+  | { type: 'unshareBoard'; boardId: ID }
 
 export function boardOfList(s: AppState, listId: ID): ID | undefined {
   return Object.keys(s.boards).find((b) => s.boards[b].listIds.includes(listId))
@@ -301,6 +306,8 @@ function unpin(s: AppState, cardId: ID): AppState {
 
 /** Account id written on activity of shared boards (set by projects.ts once signed in). */
 let actor: ID | null = null
+/** This user's account id, once signed in to a site with shared projects. */
+export const currentAccount = () => actor
 export function setActivityActor(id: ID | null) {
   actor = id
 }
@@ -559,8 +566,21 @@ function baseReducer(s: AppState, a: Action): AppState {
       if (!doing) return s
       let next = s
       for (const board of Object.values(s.boards)) {
-        // Shared project cards stay in their project (moveCard refuses), so they're left out.
-        if (board.id === s.focusBoardId || board.projectId) continue
+        if (board.id === s.focusBoardId) continue
+        // Shared project cards stay in their project; the ones assigned to this user show up on top for them
+        // (pinCard). Remembered here, per user, so the shared card itself isn't changed for everyone.
+        if (board.projectId) {
+          if (!actor) continue
+          for (const lid of board.listIds)
+            for (const cid of s.lists[lid]?.cardIds ?? []) {
+              const c = s.cards[cid]
+              if (!c || c.completed || c.archived || !c.startDate || c.startDate > t || c.startDate < auto.since) continue
+              if (!c.memberIds.includes(actor) || next.sharedStarted?.[cid] === c.startDate) continue
+              next = baseReducer(next, { type: 'pinCard', cardId: cid, listId: doing, before: null })
+              next = { ...next, sharedStarted: { ...next.sharedStarted, [cid]: c.startDate } }
+            }
+          continue
+        }
         for (const lid of board.listIds)
           for (const cid of s.lists[lid]?.cardIds ?? []) {
             const c = s.cards[cid]
@@ -576,6 +596,8 @@ function baseReducer(s: AppState, a: Action): AppState {
       return { ...s, automation: { startToDoing: a.startToDoing, since: a.startToDoing ? today() : (s.automation?.since ?? today()) } }
     case 'setTabs':
       return { ...s, tabs: a.tabs }
+    case 'setViews':
+      return { ...s, views: { ...a.views, hidden: a.views.hidden.filter((v) => v !== 'board') } }
     case 'setExtension': {
       const ext = s.extensions ?? defaultExtensions()
       return { ...s, extensions: { ...ext, [a.kind]: { ...ext[a.kind], ...a.patch } } }
@@ -636,9 +658,15 @@ function baseReducer(s: AppState, a: Action): AppState {
       return a.changes.reduce(applyCalendarChange, s)
     case 'calendarSynced': {
       const cards = { ...s.cards }
-      for (const [id, h] of Object.entries(a.hashes)) if (cards[id]) cards[id] = { ...cards[id], calHash: h }
+      const sharedCalHash = { ...s.sharedCalHash }
+      for (const [id, h] of Object.entries(a.hashes)) {
+        if (cards[id] && isSharedCard(s, cards[id])) sharedCalHash[id] = h
+        else if (cards[id]) cards[id] = { ...cards[id], calHash: h }
+        // Gone from this user's view (left the project, card deleted by someone): its event was removed.
+        else if (id in sharedCalHash) delete sharedCalHash[id]
+      }
       const trash = s.trash.map((t) => (t.card.id in a.hashes && a.hashes[t.card.id] === null ? { ...t, card: { ...t.card, calHash: null } } : t))
-      return { ...s, cards, trash }
+      return { ...s, cards, trash, sharedCalHash }
     }
     case 'purgeTrash':
       return { ...s, trash: a.cardId ? s.trash.filter((t) => t.card.id !== a.cardId) : [] }
@@ -687,11 +715,41 @@ function baseReducer(s: AppState, a: Action): AppState {
       const seen = new Set(s.assignedSeen ?? [])
       const fresh = a.cardIds.filter((id) => !seen.has(id))
       if (!fresh.length) return s
-      let next: AppState = { ...s, assignedSeen: [...(s.assignedSeen ?? []), ...fresh] }
+      // The very first time (just updated to this version) they aren't news; afterwards each one gets a red dot.
+      const news = s.assignedSeen ? fresh : []
+      let next: AppState = { ...s, assignedSeen: [...(s.assignedSeen ?? []), ...fresh], assignedNew: [...(s.assignedNew ?? []), ...news] }
       const inbox = inboxList(s, 'normal')
       for (const id of fresh) if (inbox && !pinnedIn(next, id)) next = baseReducer(next, { type: 'pinCard', cardId: id, listId: inbox, before: null })
       return next
     }
+    case 'unshareBoard': {
+      const board = s.boards[a.boardId]
+      if (!board?.projectId) return s
+      const { projectId: _p, ...own } = board
+      const lists = { ...s.lists }
+      const cards = { ...s.cards }
+      for (const l of board.listIds) {
+        if (!lists[l]) continue
+        const { projectId: _lp, ...list } = lists[l]
+        lists[l] = list
+        // Cards assigned to this user's account go back to their own "me".
+        for (const c of list.cardIds)
+          if (actor && cards[c]?.memberIds.includes(actor))
+            cards[c] = { ...cards[c], memberIds: [...new Set(cards[c].memberIds.map((m) => (m === actor ? s.currentMemberId : m)))] }
+      }
+      // Pinned on top: now an own card, it simply moves up there.
+      let next: AppState = { ...s, boards: { ...s.boards, [a.boardId]: own }, lists, cards }
+      for (const fl of s.boards[s.focusBoardId].listIds)
+        for (const p of s.lists[fl]?.pins ?? []) {
+          const c = next.cards[p.id]
+          if (!c || !board.listIds.includes(c.listId)) continue
+          next = unpin(next, p.id)
+          next = baseReducer(next, { type: 'moveCard', cardId: p.id, toListId: fl, toIndex: Infinity })
+        }
+      return log(next, a.boardId, `把「${board.title}」轉回個人看板`)
+    }
+    case 'readAssigned':
+      return s.assignedNew?.includes(a.cardId) ? { ...s, assignedNew: s.assignedNew.filter((id) => id !== a.cardId) } : s
     case 'shareBoard': {
       const board = s.boards[a.boardId]
       if (!board || board.projectId || a.boardId === s.focusBoardId) return s
@@ -783,6 +841,10 @@ const CALENDAR_LIST = '行事曆'
 
 function applyCalendarChange(s: AppState, ch: CalendarChange): AppState {
   const card = s.cards[ch.cardId]
+  // A shared card on this user's calendar goes one way, from here to the calendar (it belongs to everyone in
+  // the project): a change made there is written over again on the next sync.
+  if (card && isSharedCard(s, card)) return { ...s, sharedCalHash: { ...s.sharedCalHash, [card.id]: null } }
+  if (!card && s.sharedCalHash && ch.cardId in s.sharedCalHash) return s
   if (ch.type === 'delete') {
     if (!card) return s
     // Deleted on the calendar: into the trash, without deleting it on the calendar again.
@@ -1136,4 +1198,12 @@ export function assignedCards(s: AppState, accountId: ID): Card[] {
       }
   }
   return out.sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
+}
+
+/** Newly assigned shared cards this user hasn't opened yet (red dots), still open and in their project. */
+export function unreadAssigned(s: AppState): ID[] {
+  return (s.assignedNew ?? []).filter((id) => {
+    const c = s.cards[id]
+    return c && !c.completed && !c.archived && isSharedCard(s, c)
+  })
 }

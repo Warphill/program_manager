@@ -149,3 +149,13 @@ test('redoing changes after a partial write neither duplicates the trash nor the
   assert.equal(listDoc(again, 'list-' + board.listIds[1]).cards.length, 1)
   assert.deepEqual(listDoc(again, 'list-l1').list.cardIds, [])
 })
+
+test('a calendar change to a shared card is sent again from the app instead of creating a card', () => {
+  const m = loadModel([
+    { doc_id: 'meta', data: { focusBoardId: 'f', sharedCalHash: { s1: 'h' }, _rev: 3 } },
+    { doc_id: 'board-f', data: { board: { id: 'f', listIds: [] }, _rev: 1 } },
+  ])
+  applyChanges(m, [{ type: 'upsert', cardId: 's1', isNew: false, accountId: 'acc', title: '改了', description: '', startDate: null, dueDate: '2026-10-12', completed: false, time: null }], TZ)
+  assert.equal(m.docs.get('board-f')!.data.board.listIds.length, 0)
+  assert.equal(m.docs.get('meta')!.data.sharedCalHash.s1, null)
+})

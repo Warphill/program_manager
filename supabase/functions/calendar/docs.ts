@@ -217,7 +217,16 @@ function trashCard(m: Model, cardId: string, keepCalendar: boolean) {
 export function applyChanges(m: Model, changes: Change[], tz: string) {
   const today = localDate(new Date().toISOString(), tz)
   const trashed = trashedIds(m)
+  const meta = get(m, 'meta')
   for (const ch of changes) {
+    // A shared project's card on this user's calendar (meta.sharedCalHash): it goes one way, from the app to
+    // the calendar, as the card belongs to everyone in the project. A change there is written over again by
+    // the app (forgetting the hash makes it send the card anew) instead of becoming a new card here.
+    if (meta?.sharedCalHash && ch.cardId in meta.sharedCalHash) {
+      meta.sharedCalHash = { ...meta.sharedCalHash, [ch.cardId]: null }
+      touch(m, 'meta')
+      continue
+    }
     if (ch.type === 'delete') {
       // Deleted on the calendar: into the trash, without deleting it on the calendar again.
       trashCard(m, ch.cardId, false)

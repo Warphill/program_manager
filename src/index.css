@@ -3816,6 +3816,7 @@ input.full {
 }
 .board-tile strong svg {
   vertical-align: -2px;
+}
 
 /* ---------- extension tabs (擴充分頁) ---------- */
 .top-btn.active {
@@ -3945,4 +3946,93 @@ input.full {
   flex: 1;
   min-width: 0;
   font-size: 0.8em;
+}
+
+/* ---------- 指派給我, 成員與共用 ---------- */
+.assigned-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.assigned-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+}
+.assigned-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.assigned-row-text strong,
+.assigned-row-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assigned-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 0 8px;
+  padding: 2px 0 4px;
+}
+.assigned-strip-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9em;
+  margin-right: 4px;
+}
+.assigned-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  max-width: 260px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.9em;
+}
+.assigned-chip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-row {
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  text-align: left;
+  color: inherit;
+  border-radius: var(--radius-sm);
+}
+.project-row:hover {
+  background: var(--hover, rgba(0, 0, 0, 0.05));
+}
+.project-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tag-row {
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
 }

@@ -40,7 +40,8 @@ export function toDocs(s: AppState): Record<string, Body> {
       boardOrder: s.boardOrder,
       members: s.members,
       currentMemberId: s.currentMemberId,
-      activity: s.activity.slice(0, 100),
+      // A shared project's activity is stored with the project (below), for every member to see.
+      activity: s.activity.filter((a) => !s.boards[a.boardId]?.projectId).slice(0, 100),
       pet: s.pet,
       automation: s.automation,
       extensions: s.extensions,
@@ -56,6 +57,12 @@ export function toDocs(s: AppState): Record<string, Body> {
     docs[at(projectId, 'board-' + b.id)] = { board }
     if (projectId) for (const l of b.listIds) listProject.set(l, projectId)
   }
+  const sharedActivity = new Map<string, AppState['activity']>()
+  for (const a of s.activity) {
+    const projectId = s.boards[a.boardId]?.projectId
+    if (projectId) sharedActivity.set(projectId, [...(sharedActivity.get(projectId) ?? []), a])
+  }
+  for (const [projectId, items] of sharedActivity) docs[sharedDocId(projectId, 'activity')] = { items: items.slice(0, 100) }
   for (const l of Object.values(s.lists)) {
     const { projectId, ...list } = l
     docs[at(listProject.get(l.id) ?? projectId, 'list-' + l.id)] = { list, cards: l.cardIds.map((id) => s.cards[id]).filter(Boolean) }
@@ -72,12 +79,16 @@ export function fromDocs(docs: Record<string, Body>): AppState | null {
     if (doc.startsWith('board-')) {
       const { projectId: _saved, ...b } = body.board as AppState['boards'][string]
       state.boards[b.id] = projectId ? { ...b, projectId } : b
+    } else if (projectId && doc === 'activity') {
+      state.activity = [...(state.activity ?? []), ...((body.items as AppState['activity']) ?? [])]
     } else if (doc.startsWith('list-')) {
       const { projectId: _saved, ...l } = body.list as AppState['lists'][string]
       state.lists[l.id] = projectId ? { ...l, projectId } : l
       for (const c of body.cards as AppState['cards'][string][]) state.cards[c.id] = c
     }
   }
+  // Own and shared projects' activity together, newest first.
+  state.activity = [...(state.activity ?? [])].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
   // A card saved in two lists (a move whose second write hadn't landed, see cardsFirst) stays in its own list.
   const seen = new Map<string, number>()
   for (const l of Object.values(state.lists)) for (const c of l.cardIds) seen.set(c, (seen.get(c) ?? 0) + 1)

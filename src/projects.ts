@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { AppState, Board, ID, Member } from './types'
-import { setReadOnlyProjects } from './store'
+import { setActivityActor, setReadOnlyProjects } from './store'
 import { reloadDocs, supabase, usesSupabase } from './supabase'
 import { logSync } from './synclog'
 
@@ -79,6 +79,10 @@ export function useProjects(userId: string | undefined): Projects {
   const [data, setData] = useState<Omit<Projects, 'refresh'>>(empty)
   const [tick, setTick] = useState(0)
   const refresh = useCallback(() => setTick((t) => t + 1), [])
+
+  useEffect(() => {
+    setActivityActor(enabled ? userId! : null)
+  }, [enabled, userId])
 
   useEffect(() => {
     if (!enabled || !supabase) return
@@ -236,24 +240,34 @@ export interface Members {
   meFor: (board: Board | undefined) => ID
   /** Every id that means "me", for the 指派給我 filter. */
   meIds: ID[]
+  /** This user, with the name and color others see in shared projects when one is set. */
+  me: Member | undefined
+  /** Name tags from before accounts (state.members other than "me"): only on this user's own data. */
+  tags: Member[]
 }
 
-export function useMembers(state: AppState, { projects, me }: Projects): Members {
+export function useMembers(state: AppState, { projects, me, profile }: Projects): Members {
   return useMemo(() => {
     const asMember = (m: ProjectMember): Member => ({ id: m.userId, name: m.name, color: m.color })
     const shared = new Map<ID, Member>()
     for (const p of Object.values(projects)) for (const m of p.members) shared.set(m.userId, asMember(m))
+    // "Me" on this user's own boards looks the same as their account in shared projects.
+    const own = state.members.map((m) => (m.id === state.currentMemberId && profile?.name ? { ...m, name: profile.name, color: profile.color } : m))
+    const meMember = own.find((m) => m.id === state.currentMemberId)
+    const tags = own.filter((m) => m.id !== state.currentMemberId)
     const forBoard = (board: Board | undefined) =>
-      board?.projectId ? (projects[board.projectId]?.members ?? []).map(asMember) : state.members
+      board?.projectId ? (projects[board.projectId]?.members ?? []).map(asMember) : own
     return {
-      all: [...state.members, ...shared.values()],
+      all: [...own, ...shared.values()],
       forBoard,
       meFor: (board) => (board?.projectId && me ? me : state.currentMemberId),
       meIds: me ? [state.currentMemberId, me] : [state.currentMemberId],
+      me: meMember,
+      tags,
     }
-  }, [projects, me, state.members, state.currentMemberId])
+  }, [projects, me, profile, state.members, state.currentMemberId])
 }
 
-export const MembersContext = createContext<Members>({ all: [], forBoard: () => [], meFor: () => '', meIds: [] })
+export const MembersContext = createContext<Members>({ all: [], forBoard: () => [], meFor: () => '', meIds: [], me: undefined, tags: [] })
 /** Members as provided by App (see useMembers). */
 export const useMembersContext = () => useContext(MembersContext)

@@ -26,7 +26,9 @@ function BarChart({ rows }: { rows: { name: string; value: number; color: string
 }
 
 export function DashboardView({ state, board, filter }: Props) {
-  const members = useMembersContext().forBoard(board)
+  const all = useMembersContext()
+  const members = all.forBoard(board)
+  const who = (id: string | undefined) => (id ? all.all.find((m) => m.id === id)?.name : undefined)
   const cards = boardCards(state, board.id).filter((c) => matchesFilter(c, filter))
   const t = today()
   const overdue = cards.filter(isOverdue).length
@@ -94,6 +96,7 @@ export function DashboardView({ state, board, filter }: Props) {
           <ul className="activity">
             {activity.map((a) => (
               <li key={a.id}>
+                {who(a.by) && <b>{who(a.by)}：</b>}
                 {a.text}
                 <div className="muted small">{new Date(a.at).toLocaleString()}</div>
               </li>

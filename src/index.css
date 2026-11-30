@@ -4158,3 +4158,58 @@ input.full {
   background: rgba(255, 255, 255, 0.92);
   color: #111827;
 }
+.company-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+.company-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 0.78em;
+  line-height: 1.3;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px dashed var(--card-c, var(--muted));
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  overflow: hidden;
+}
+.company-card svg {
+  margin-right: 3px;
+  vertical-align: -1px;
+  color: var(--card-c, var(--muted));
+}
+.company-card:hover {
+  background: var(--hover);
+}
+.company-card.done .company-what {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.company-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.company-legend .company-event,
+.company-legend .company-card {
+  display: inline-block;
+  width: auto;
+  cursor: default;
+}
+@media (max-width: 640px) {
+  .company-card {
+    flex: 1 1 100%;
+    font-size: 0.9em;
+  }
+  .company-toggle span {
+    display: none;
+  }
+}

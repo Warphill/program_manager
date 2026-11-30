@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Building2, MapPin, RefreshCw, Settings } from 'lucide-react'
+import { Building2, MapPin, RefreshCw, Settings, SquareKanban } from 'lucide-react'
 import { loadCompanyCalendar, loadCompanyKey, missingTable } from '../companyCalendar'
 import type { CompanySnapshot } from '../companyCalendar'
 import { eventsByDay } from '../companyEvents'
 import type { CompanyEvent } from '../companyEvents'
+import type { CalendarCard } from './companyCards'
 
 const WEEKS = 3
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -28,7 +29,21 @@ function ago(iso: string, now: number): string {
 type Loaded = CompanySnapshot & { readAt: number; chosen: string[] | null; connected: boolean }
 
 /** 擴充分頁 › 公司行事曆: three weeks of the company calendar as a calendar grid, read-only, as last sent by the iPhone. */
-export function CompanyCalendarView({ userId, hidden, onSetup }: { userId: string; hidden: boolean; onSetup: () => void }) {
+export function CompanyCalendarView({
+  userId,
+  hidden,
+  onSetup,
+  cards,
+  openCard,
+}: {
+  userId: string
+  hidden: boolean
+  onSetup: () => void
+  /** Mothership cards with a date, shown on the same grid (display only; nothing goes to the company calendar). */
+  cards: CalendarCard[]
+  openCard: (id: string) => void
+}) {
+  const [showCards, setShowCards] = useState(true)
   const [snap, setSnap] = useState<Loaded | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -57,6 +72,14 @@ export function CompanyCalendarView({ userId, hidden, onSetup }: { userId: strin
   const days = now ? gridDays(now) : []
   const byDay = new Map<string, CompanyEvent[]>()
   if (snap && days.length) for (const d of eventsByDay(snap.events, days[0], days.length)) byDay.set(d.date, d.events)
+  const cardsByDay = new Map<string, CalendarCard[]>()
+  if (showCards)
+    for (const c of cards) {
+      const list = cardsByDay.get(c.date)
+      if (list) list.push(c)
+      else cardsByDay.set(c.date, [c])
+    }
+  for (const list of cardsByDay.values()) list.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '') || a.title.localeCompare(b.title))
   const stale = !!snap?.receivedAt && snap.readAt - Date.parse(snap.receivedAt) > 36 * 3600000
   // Why the calendar might be empty, most likely first.
   const hint = !snap
@@ -77,6 +100,10 @@ export function CompanyCalendarView({ userId, hidden, onSetup }: { userId: strin
         </span>
         <span className="ext-host">{snap?.receivedAt ? `iPhone ${ago(snap.receivedAt, snap.readAt)}送來` : ''}</span>
         <span className="spacer" />
+        <label className="company-toggle" title="把 Mothership 裡有日期的卡片也放在格子上（只顯示，不會寫進公司行事曆）">
+          <input type="checkbox" checked={showCards} onChange={(e) => setShowCards(e.target.checked)} />
+          <span>顯示我的卡片</span>
+        </label>
         <button className="btn" disabled={busy} onClick={reload} title="重新讀取">
           <RefreshCw size={14} /> <span className="btn-label">重新讀取</span>
         </button>
@@ -104,9 +131,10 @@ export function CompanyCalendarView({ userId, hidden, onSetup }: { userId: strin
             ))}
             {days.map((d) => {
               const evs = byDay.get(d) ?? []
+              const cs = cardsByDay.get(d) ?? []
               const [, m, dd] = d.split('-').map(Number)
               return (
-                <div key={d} role="gridcell" className={'company-cell' + (d === today ? ' today' : '') + (d < today ? ' past' : '') + (evs.length ? '' : ' empty')}>
+                <div key={d} role="gridcell" className={'company-cell' + (d === today ? ' today' : '') + (d < today ? ' past' : '') + (evs.length || cs.length ? '' : ' empty')}>
                   <div className="company-date">
                     {dd === 1 || d === days[0] ? `${m}/${dd}` : dd}
                     <span className="company-dow">（{WEEKDAYS[new Date(d + 'T00:00:00').getDay()]}）</span>
@@ -122,12 +150,33 @@ export function CompanyCalendarView({ userId, hidden, onSetup }: { userId: strin
                       )}
                     </div>
                   ))}
+                  {cs.map((c) => (
+                    <button
+                      key={c.id}
+                      className={'company-card' + (c.completed ? ' done' : '')}
+                      style={c.color ? ({ '--card-c': c.color } as React.CSSProperties) : undefined}
+                      title={`卡片：${c.title}${c.board ? `（${c.board}）` : ''}，按一下打開`}
+                      onClick={() => openCard(c.id)}
+                    >
+                      <SquareKanban size={10} />
+                      {c.time && <span className="company-time">{c.time.split('–')[0]}</span>}
+                      <span className="company-what">{c.title}</span>
+                    </button>
+                  ))}
                 </div>
               )
             })}
           </div>
         )}
-        <p className="muted small">唯讀：這裡只顯示公司行事曆，不會寫回去，也不會變成卡片。</p>
+        <p className="muted small company-legend">
+          <span className="company-event">公司行程</span>
+          {showCards && (
+            <span className="company-card">
+              <SquareKanban size={10} /> 我的卡片
+            </span>
+          )}
+          唯讀：公司行程不會變成卡片，卡片也不會寫進公司行事曆。
+        </p>
       </div>
     </main>
   )

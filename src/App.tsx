@@ -31,6 +31,7 @@ import {
   X,
 } from 'lucide-react'
 import type { Board, BoardBackground, ExtensionKind, Filter, ID, ViewKind } from './types'
+import { datedCards } from './views/companyCards'
 import { BOARD_TEMPLATES, LABEL_COLORS, cardBoard, doneDate, emptyFilter, useAppStore } from './store'
 import type { Action } from './store'
 import { BACKGROUND_PRESETS, backgroundCss, defaultBackground, labelStyle, themeVars } from './theme'
@@ -270,6 +271,8 @@ export default function App({ account }: { account: Account | null }) {
       {account && companyOn && companyLoaded && <CompanyCalendarView
           userId={account.id}
           hidden={!showCompany}
+          cards={datedCards(state)}
+          openCard={setOpenCardId}
           onSetup={() => {
             setSettingsPage('company')
             setAppearanceOpen(true)

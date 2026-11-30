@@ -3763,3 +3763,59 @@ input.full {
   margin: 0 0 6px;
   color: var(--danger);
 }
+
+/* ---------- extension tabs (擴充分頁) ---------- */
+.top-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+.ext-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
+}
+.ext-page[hidden] {
+  display: none;
+}
+.ext-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.ext-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 1.05em;
+}
+.ext-host {
+  color: var(--muted);
+  font-size: 0.85em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.ext-bar a.btn {
+  text-decoration: none;
+}
+.ext-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+@media (max-width: 640px) {
+  .ext-bar .btn-label,
+  .ext-host {
+    display: none;
+  }
+}

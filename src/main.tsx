@@ -7,11 +7,13 @@ import { installImeGuard } from './ime'
 import { installDragAutoScroll } from './dnd'
 import { AuthGate } from './components/AuthGate'
 import { nameIconButtons } from './a11y'
+import { capturePendingJoin } from './projects'
 
 enableTouchDrag()
 installImeGuard()
 installDragAutoScroll()
 nameIconButtons()
+capturePendingJoin()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

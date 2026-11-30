@@ -10,6 +10,7 @@ import type { Dnd } from '../dnd'
 import { LIST_COLORS, softPreview } from '../theme'
 import { AddForm, Avatar, DueBadge, InlineEdit, LabelChip } from './common'
 import { ColorPicker, ConfirmButton } from './controls'
+import { useMembersContext } from '../projects'
 
 interface Props {
   state: AppState
@@ -289,7 +290,7 @@ interface TileProps {
 export function CardTile({ state, card, dragging, landed, showProject, onClick, onComplete, onDragStart, onDragEnd, onDragOver }: TileProps) {
   const board = cardBoard(state, card)
   const labels = board.labels.filter((l) => card.labelIds.includes(l.id))
-  const members = state.members.filter((m) => card.memberIds.includes(m.id))
+  const members = useMembersContext().all.filter((m) => card.memberIds.includes(m.id))
   const done = card.checklist.filter((i) => i.done).length
   const project = showProject && card.homeBoardId ? state.boards[card.homeBoardId] : undefined
   const homeList = project && card.homeListId ? state.lists[card.homeListId] : undefined

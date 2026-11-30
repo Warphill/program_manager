@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { AppState, Board, Card, Filter, ID } from '../types'
 import { boardCards, matchesFilter } from '../store'
 import { Avatar, DueBadge, LabelChip } from '../components/common'
+import { useMembersContext } from '../projects'
 
 interface Props {
   state: AppState
@@ -13,6 +14,7 @@ interface Props {
 type SortKey = 'title' | 'list' | 'due' | 'start'
 
 export function TableView({ state, board, filter, openCard }: Props) {
+  const members = useMembersContext().all
   const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'list', asc: true })
   const listOrder = (c: Card) => board.listIds.indexOf(c.listId)
   const value = (c: Card): string | number => {
@@ -73,7 +75,7 @@ export function TableView({ state, board, filter, openCard }: Props) {
                 </div>
               </td>
               <td>
-                {state.members
+                {members
                   .filter((m) => c.memberIds.includes(m.id))
                   .map((m) => (
                     <Avatar key={m.id} member={m} size={22} />

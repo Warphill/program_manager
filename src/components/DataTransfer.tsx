@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Copy, RotateCcw, Upload } from 'lucide-react'
 import type { AppState } from '../types'
 import type { Action } from '../store'
+import { keepShared } from '../store'
 import { ConfirmButton } from './controls'
 
 /** Back up everything as JSON, or restore a backup — also how data moves from claude.ai to the self-hosted site. */
@@ -57,7 +58,8 @@ export function DataTransfer({ state, dispatch }: { state: AppState; dispatch: (
           className="btn danger wide"
           confirmText="再按一次：用這份資料取代目前全部資料"
           onConfirm={() => {
-            dispatch({ type: 'hydrate', state: parsed })
+            // Shared projects aren't replaced by a backup: they belong to everyone in them.
+            dispatch({ type: 'hydrate', state: keepShared(state, parsed) })
             setText('')
             setNote({ kind: 'ok', text: '匯入完成。' })
           }}

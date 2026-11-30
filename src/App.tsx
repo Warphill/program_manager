@@ -277,7 +277,7 @@ export default function App({ account }: { account: Account | null }) {
         </nav>
         {board && !showExt && (
           <select className="board-switch" value={board.id} onChange={(e) => setBoardId(e.target.value)} title="切換看板">
-            <option value={state.focusBoardId}>⬒ 雙層模式</option>
+            <option value={state.focusBoardId}>雙層模式</option>
             {state.boardOrder.map((id) => (
               <option key={id} value={id}>
                 {state.boards[id].title}

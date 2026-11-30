@@ -2185,11 +2185,18 @@ input.full {
 .board-switch {
   min-width: 0;
   max-width: 40vw;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
 }
 @media (max-width: 720px) {
   .topbar {
     gap: 6px;
     padding-inline: 12px;
+  }
+  /* In 雙層模式 the highlighted 雙層模式 button already says where you are; the picker only crowded the bar. */
+  .split-mode .board-switch {
+    display: none;
   }
   .brand-text,
   .btn-label {

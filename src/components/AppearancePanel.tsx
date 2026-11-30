@@ -62,10 +62,10 @@ const PAGE_TITLES: Record<Page, string> = {
   beamup: 'Beamup',
   members: '成員與共用',
   backup: '備份與搬家',
-  json: '主題檔案',
+  json: '分享外觀',
   synclog: '同步紀錄',
   auto: '自動整理',
-  folio: 'Folio 分頁',
+  folio: 'Folio 筆記',
   company: '公司行事曆',
   grabit: 'Grabit',
 }
@@ -73,27 +73,42 @@ const MODE_NAMES: Record<Theme['mode'], string> = { light: '淺色', dark: '深�
 const CARD_STYLE_NAMES: Record<Theme['cardStyle'], string> = { shadow: '陰影', flat: '平面', outline: '線框', glass: '玻璃' }
 const PROVIDER_SHORT: Record<CalendarAccount['provider'], string> = { google: 'Google', microsoft: 'Outlook', icloud: 'iCloud' }
 
-/** A titled block of rows, like an iOS settings group. */
-function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+/** A titled block of rows, like an iOS settings group, with a line saying what the group is for. */
+function SettingsGroup({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <div className="settings-group">
       <div className="settings-group-title">{title}</div>
       <div className="settings-rows">{children}</div>
+      {note && <p className="settings-group-note">{note}</p>}
     </div>
   )
 }
 
-function Row({ icon, color, label, value, onClick }: { icon: ReactNode; color: string; label: string; value?: ReactNode; onClick: () => void }) {
+/** One setting: its name, one line on what it does, and its current value. */
+function Row({ icon, color, label, hint, value, onClick }: { icon: ReactNode; color: string; label: string; hint: string; value?: ReactNode; onClick: () => void }) {
   return (
     <button className="settings-row" onClick={onClick}>
       <span className="settings-icon" style={{ background: color }}>
         {icon}
       </span>
-      <span className="settings-label">{label}</span>
-      {value !== undefined && <span className="settings-value">{value}</span>}
+      <span className="settings-text">
+        <span className="settings-label">{label}</span>
+        <span className="settings-hint">{hint}</span>
+      </span>
+      {value !== undefined && value !== '' && <span className="settings-value">{value}</span>}
       <ChevronRight size={16} className="settings-chevron" />
     </button>
   )
+}
+
+/** What each page is for, shown at its top (pages that explain themselves at length are left out). */
+const PAGE_INTROS: Partial<Record<Page, string>> = {
+  theme: '選一組現成的配色，或自己挑淺色／深色和主色。',
+  text: '換字型，或把整個 App 的字放大縮小。',
+  layout: '調整清單的寬度、圓角、顏色深淺和疏密。',
+  card: '卡片的外框樣式，以及標籤要顯示文字還是只顯示色條。',
+  json: '把目前的外觀存成一段文字，傳給朋友；朋友貼上就能套用一樣的外觀。',
+  auto: '讓卡片自己移動，不用每天手動整理。',
 }
 
 /** Settings drawer: a menu of grouped rows; each opens its own page. */
@@ -135,32 +150,29 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar, on
         <div className="drawer-body" key={page ?? 'home'}>
           {page === null && (
             <div className="settings-home">
-              <SettingsGroup title="外觀">
-                <Row icon={<Palette size={16} />} color="#ff9500" label="主題與顏色" value={<><i className="dot" style={{ background: t.accent }} />{MODE_NAMES[t.mode]}</>} onClick={() => setPage('theme')} />
-                <Row icon={<Type size={16} />} color="#5856d6" label="文字" value={`${FONT_NAMES[t.font]} · ${t.fontScale}%`} onClick={() => setPage('text')} />
-                <Row icon={<LayoutGrid size={16} />} color="#34c759" label="版面" value={`圓角 ${t.radius} · 寬 ${t.listWidth}`} onClick={() => setPage('layout')} />
-                <Row icon={<SquareStack size={16} />} color="#ff2d55" label="卡片" value={CARD_STYLE_NAMES[t.cardStyle]} onClick={() => setPage('card')} />
+              <SettingsGroup title="我與同事">
+                <Row
+                  icon={<Users size={16} />}
+                  color="#007aff"
+                  label="成員與共用"
+                  hint="你的名字，以及和同事一起用的專案"
+                  value={sharedCount ? `${sharedCount} 個專案` : ''}
+                  onClick={() => setPage('members')}
+                />
               </SettingsGroup>
-              {userId && (
-                <SettingsGroup title="連接">
-                  {calendar && (
-                    <Row
-                      icon={<CalendarDays size={16} />}
-                      color="#ff3b30"
-                      label="行事曆同步"
-                      value={calendar.accounts?.length ? calendar.accounts.map((a) => PROVIDER_SHORT[a.provider]).join('、') : '未連接'}
-                      onClick={() => setPage('calendar')}
-                    />
-                  )}
-                  <Row icon={<Sparkles size={16} />} color="#30b0c7" label="Beamup" value="連接碼" onClick={() => setPage('beamup')} />
-                  <Row icon={<Paperclip size={16} />} color="#34c759" label="Grabit" value="LINE 檔案當附件" onClick={() => setPage('grabit')} />
-                </SettingsGroup>
-              )}
-              <SettingsGroup title="擴充分頁">
+              <SettingsGroup title="外觀" note="只改變你自己看到的樣子，不會影響同事。">
+                <Row icon={<Palette size={16} />} color="#ff9500" label="主題與顏色" hint="淺色或深色、主要顏色" value={<><i className="dot" style={{ background: t.accent }} />{MODE_NAMES[t.mode]}</>} onClick={() => setPage('theme')} />
+                <Row icon={<Type size={16} />} color="#5856d6" label="文字" hint="字型和字的大小" value={`${t.fontScale}%`} onClick={() => setPage('text')} />
+                <Row icon={<LayoutGrid size={16} />} color="#34c759" label="版面" hint="清單寬度、圓角、疏密" onClick={() => setPage('layout')} />
+                <Row icon={<SquareStack size={16} />} color="#ff2d55" label="卡片" hint="卡片的樣式和標籤顯示方式" value={CARD_STYLE_NAMES[t.cardStyle]} onClick={() => setPage('card')} />
+                <Row icon={<Braces size={16} />} color="#636366" label="分享外觀" hint="把你的外觀設定傳給朋友，或套用別人的" onClick={() => setPage('json')} />
+              </SettingsGroup>
+              <SettingsGroup title="上方的分頁" note="打開後，畫面最上方會多一個按鈕，一鍵切換過去。">
                 <Row
                   icon={<NotebookPen size={16} />}
                   color="#af52de"
                   label="Folio 筆記"
+                  hint="在這裡直接打開你的 Folio 筆記"
                   value={extensionsOf(state.extensions).folio.enabled ? '開' : '關'}
                   onClick={() => setPage('folio')}
                 />
@@ -169,29 +181,46 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar, on
                     icon={<Building2 size={16} />}
                     color="#ff9f0a"
                     label="公司行事曆"
+                    hint="用 iPhone 把公司的行程帶進來，和卡片一起看"
                     value={extensionsOf(state.extensions).companyCalendar.enabled ? '開' : '關'}
                     onClick={() => setPage('company')}
                   />
                 )}
               </SettingsGroup>
-              <SettingsGroup title="自動">
+              {userId && (
+                <SettingsGroup title="和其他 App 連動">
+                  {calendar && (
+                    <Row
+                      icon={<CalendarDays size={16} />}
+                      color="#ff3b30"
+                      label="行事曆同步"
+                      hint="有日期的卡片和 Google／Outlook／iCloud 行事曆互相同步"
+                      value={calendar.accounts?.length ? calendar.accounts.map((a) => PROVIDER_SHORT[a.provider]).join('、') : '未連接'}
+                      onClick={() => setPage('calendar')}
+                    />
+                  )}
+                  <Row icon={<Sparkles size={16} />} color="#30b0c7" label="Beamup" hint="在 Beamup 記下的待辦，自動變成這裡的卡片" onClick={() => setPage('beamup')} />
+                  <Row icon={<Paperclip size={16} />} color="#34c759" label="Grabit" hint="把 LINE 裡收到的檔案，加到卡片當附件" onClick={() => setPage('grabit')} />
+                </SettingsGroup>
+              )}
+              <SettingsGroup title="自動整理">
                 <Row
                   icon={<Clock size={16} />}
                   color="#0a84ff"
                   label="開始日自動移到進行中"
+                  hint="卡片的開始日一到，自己跑到上方「進行中」"
                   value={state.automation?.startToDoing ? '開' : '關'}
                   onClick={() => setPage('auto')}
                 />
               </SettingsGroup>
-              <SettingsGroup title="資料">
-                <Row icon={<Users size={16} />} color="#007aff" label="成員與共用" value={sharedCount ? `${sharedCount} 個共用專案` : ''} onClick={() => setPage('members')} />
-                <Row icon={<HardDriveDownload size={16} />} color="#8e8e93" label="備份與搬家" onClick={() => setPage('backup')} />
-                <Row icon={<Braces size={16} />} color="#636366" label="主題檔案" value="匯出／匯入" onClick={() => setPage('json')} />
-                <Row icon={<ScrollText size={16} />} color="#48484a" label="同步紀錄" onClick={() => setPage('synclog')} />
-                <Row icon={<GraduationCap size={16} />} color="#5856d6" label="教朋友架一份" value="教學" onClick={() => window.open(window.claude ? 'https://antony910911.github.io/program_manager/setup.html' : './setup.html', '_blank', 'noopener')} />
+              <SettingsGroup title="資料與說明">
+                <Row icon={<HardDriveDownload size={16} />} color="#8e8e93" label="備份與搬家" hint="把全部資料存一份，或搬到另一個地方" onClick={() => setPage('backup')} />
+                <Row icon={<ScrollText size={16} />} color="#48484a" label="同步紀錄" hint="卡片不見或跑掉時，用來查發生了什麼" onClick={() => setPage('synclog')} />
+                <Row icon={<GraduationCap size={16} />} color="#5856d6" label="教朋友架一份" hint="一步一步的圖文教學，讓朋友也有自己的 Mothership" onClick={() => window.open(window.claude ? 'https://antony910911.github.io/program_manager/setup.html' : './setup.html', '_blank', 'noopener')} />
               </SettingsGroup>
             </div>
           )}
+          {page && PAGE_INTROS[page] && <p className="settings-intro">{PAGE_INTROS[page]}</p>}
           {page === 'theme' && (
             <>
             <section>

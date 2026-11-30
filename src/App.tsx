@@ -32,7 +32,7 @@ import {
 } from 'lucide-react'
 import type { Board, BoardBackground, ExtensionKind, Filter, ID, ViewKind } from './types'
 import { datedCards } from './views/companyCards'
-import { BOARD_TEMPLATES, LABEL_COLORS, cardBoard, doneDate, emptyFilter, useAppStore } from './store'
+import { BOARD_TEMPLATES, LABEL_COLORS, assignedCards, cardBoard, doneDate, emptyFilter, useAppStore } from './store'
 import type { Action } from './store'
 import { BACKGROUND_PRESETS, backgroundCss, defaultBackground, labelStyle, themeVars } from './theme'
 import { Avatar, BrandMark, InlineEdit } from './components/common'
@@ -87,6 +87,14 @@ export default function App({ account }: { account: Account | null }) {
   const projects = useProjects(account?.id)
   const members = useMembers(state, projects)
   const [shareOpen, setShareOpen] = useState(false)
+
+  // Shared cards newly assigned to this user show up once in the top 待辦 list (after the cloud copy has
+  // loaded, so cards already handled on another device aren't put back).
+  const assignedIds = projects.me && sync.status === 'synced' ? assignedCards(state, projects.me).map((c) => c.id) : []
+  const unseen = assignedIds.filter((id) => !state.assignedSeen?.includes(id)).join(',')
+  useEffect(() => {
+    if (unseen) dispatch({ type: 'seeAssigned', cardIds: unseen.split(',') })
+  }, [unseen, dispatch])
   const [joinNotice, setJoinNotice] = useState<{ ok: boolean; message: string } | null>(null)
 
   // An invite link opened before signing in (projects.ts capturePendingJoin): join once signed in.
@@ -364,13 +372,12 @@ export default function App({ account }: { account: Account | null }) {
           {readOnly && <div className="readonly-banner">你是這個共用專案的檢視者，只能看、不能修改。</div>}
           <FilterBar
             board={isSplit ? undefined : board}
-            members={isSplit ? members.all : members.forBoard(board)}
+            members={isSplit ? members.everyone : members.forBoard(board)}
             meIds={isSplit ? members.meIds : [members.meFor(board)]}
             filter={filter}
             setFilter={setFilter}
           />
 
-          {isSplit && <AssignedToMe state={state} openCard={setOpenCardId} compact />}
           {isSplit ? (
             <SplitView state={state} filter={filter} dispatch={dispatch} openCard={setOpenCardId} openBoard={(id) => setBoardId(id)} />
           ) : (
@@ -670,16 +677,27 @@ function FilterBar({
         >
           <UserRound size={14} /> 指派給我
         </button>
-        {members.map((m) => (
+        {members.map((m) => {
+          // "Me" may be two ids (own tag + account); one avatar stands for both.
+          const ids = meIds.includes(m.id) ? meIds : [m.id]
+          const on = ids.every((id) => filter.memberIds.includes(id))
+          return (
           <button
             key={m.id}
             title={m.name}
-            className={'avatar-toggle' + (filter.memberIds.includes(m.id) ? ' on' : '')}
-            onClick={() => setFilter({ ...filter, memberIds: toggle(filter.memberIds, m.id) })}
+            className={'avatar-toggle' + (on ? ' on' : '')}
+            aria-pressed={on}
+            onClick={() =>
+              setFilter({
+                ...filter,
+                memberIds: on ? filter.memberIds.filter((id) => !ids.includes(id)) : [...filter.memberIds.filter((id) => !ids.includes(id)), ...ids],
+              })
+            }
           >
             <Avatar member={m} size={22} />
           </button>
-        ))}
+          )
+        })}
       </div>
       <select className="glass-select" value={filter.due} onChange={(e) => setFilter({ ...filter, due: e.target.value as Filter['due'] })}>
         <option value="all">所有日期</option>

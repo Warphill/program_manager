@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { AlignLeft, Check, ChevronDown, ChevronRight, Ellipsis, MessageSquare, Plus, Sparkles, SquareCheck, Trash2, X } from 'lucide-react'
+import { AlignLeft, ArrowUp, Check, ChevronDown, ChevronRight, Ellipsis, MessageSquare, Plus, Sparkles, SquareCheck, Trash2, Users, X } from 'lucide-react'
 import type { AppState, Card, Filter, ID, List } from '../types'
 import type { Action } from '../store'
-import { cardBoard } from '../store'
+import { cardBoard, isSharedCard, pinnedIn } from '../store'
 import { doneCards, dropCard, visibleCards } from '../dnd'
 import type { Dnd } from '../dnd'
 import { LIST_COLORS, softPreview } from '../theme'
@@ -126,7 +126,7 @@ export function ListColumn({ state, list, boardId, filter, dnd, dispatch, openCa
               onClick={() => openCard(card.id)}
               onComplete={() => dispatch({ type: 'updateCard', cardId: card.id, patch: { completed: true } })}
               onDragStart={(height) => {
-                setDrag({ kind: 'card', id: card.id, height })
+                setDrag({ kind: 'card', id: card.id, height, from: list.id })
                 // The card folds away and its placeholder takes its place, so nothing jumps.
                 setDropTarget({ listId: list.id, index: i })
               }}
@@ -164,7 +164,7 @@ export function ListColumn({ state, list, boardId, filter, dnd, dispatch, openCa
                     compact
                     onClick={() => openCard(card.id)}
                     onComplete={() => dispatch({ type: 'updateCard', cardId: card.id, patch: { completed: false } })}
-                    onDragStart={(height) => setDrag({ kind: 'card', id: card.id, height })}
+                    onDragStart={(height) => setDrag({ kind: 'card', id: card.id, height, from: list.id })}
                     onDragEnd={endDrag}
                     onDragOver={() => {}}
                   />
@@ -301,8 +301,12 @@ export function CardTile({ state, card, dragging, landed, showProject, compact, 
   const labels = board.labels.filter((l) => card.labelIds.includes(l.id))
   const members = useMembersContext().all.filter((m) => card.memberIds.includes(m.id))
   const done = card.checklist.filter((i) => i.done).length
-  const project = showProject && card.homeBoardId ? state.boards[card.homeBoardId] : undefined
-  const homeList = project && card.homeListId ? state.lists[card.homeListId] : undefined
+  // In a top list, a shared project's card is only shown here (pinned); it still sits in its project list.
+  const shared = showProject && isSharedCard(state, card)
+  const project = shared ? board : showProject && card.homeBoardId ? state.boards[card.homeBoardId] : undefined
+  // Down in its project: say where it also shows on top, so the copy up there isn't a surprise.
+  const pinnedTo = !showProject && !compact ? pinnedIn(state, card.id) : undefined
+  const homeList = shared ? state.lists[card.listId] : project && card.homeListId ? state.lists[card.homeListId] : undefined
   return (
     <div
       className={
@@ -323,9 +327,14 @@ export function CardTile({ state, card, dragging, landed, showProject, compact, 
       onDragOver={onDragOver}
     >
       {project && !compact && (
-        <span className="project-chip">
-          <span style={{ background: project.color }} />
+        <span className={'project-chip' + (shared ? ' shared' : '')} title={shared ? '共用專案的卡片：它還在專案裡，大家都看得到；只有你的上方清單會多顯示一份' : undefined}>
+          {shared ? <Users size={11} /> : <span style={{ background: project.color }} />}
           {homeList ? `${project.title} · ${homeList.title}` : project.title}
+        </span>
+      )}
+      {pinnedTo && (
+        <span className="pinned-chip" title="這張共用卡片也顯示在你雙層模式上方的清單（只有你看得到）">
+          <ArrowUp size={11} /> 上方「{state.lists[pinnedTo]?.title}」
         </span>
       )}
       {card.sourceId && !compact && (

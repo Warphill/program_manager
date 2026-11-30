@@ -86,6 +86,17 @@ export interface List {
    * their board; this only matters for a list whose board hasn't arrived yet.
    */
   projectId?: string
+  /**
+   * Split mode's top lists only: shared project cards shown here for this user. The card itself stays in its
+   * project (so every member keeps seeing it there); this is only where it shows up on top for this person.
+   */
+  pins?: Pin[]
+}
+
+/** A shared card shown in a top list, placed before the card `before` (an own or pinned card; null = at the end). */
+export interface Pin {
+  id: ID
+  before: ID | null
 }
 
 export interface CustomField {
@@ -207,6 +218,8 @@ export interface AppState {
   automation?: { startToDoing: boolean; since: string }
   /** Missing until the person first opens 設定 → 擴充分頁; every tab is off by default. */
   extensions?: Extensions
+  /** Shared cards assigned to this user that were already put in the top 待辦 list once (not put there again). */
+  assignedSeen?: ID[]
 }
 
 export type ViewKind = 'board' | 'table' | 'calendar' | 'timeline' | 'dashboard' | 'review'

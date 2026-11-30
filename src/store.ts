@@ -244,6 +244,12 @@ export type Action =
   | { type: 'shareBoard'; boardId: ID; projectId: string }
   /** An old name tag handed over to a person's account: their cards are assigned to it, the tag is removed. */
   | { type: 'bindMember'; memberId: ID; toId: ID }
+  /** Shows a shared card in a top list (only for this user), before `before` (null = at the end). */
+  | { type: 'pinCard'; cardId: ID; listId: ID; before: ID | null }
+  /** Takes a shared card off the top lists; it stays in its project. */
+  | { type: 'unpinCard'; cardId: ID }
+  /** Shared cards newly assigned to this user: shown in the top 待辦 list once. */
+  | { type: 'seeAssigned'; cardIds: ID[] }
 
 export function boardOfList(s: AppState, listId: ID): ID | undefined {
   return Object.keys(s.boards).find((b) => s.boards[b].listIds.includes(listId))
@@ -277,6 +283,19 @@ function projectOf(s: AppState, listId: ID): ID | null {
 /** Board whose labels and custom fields apply to a card. */
 export function cardBoard(s: AppState, card: Card): Board {
   return s.boards[card.homeBoardId ?? ''] ?? s.boards[boardOfList(s, card.listId) ?? ''] ?? s.boards[s.focusBoardId]
+}
+
+/** The top list a shared card is pinned to, if any. */
+export function pinnedIn(s: AppState, cardId: ID): ID | undefined {
+  return s.boards[s.focusBoardId]?.listIds.find((l) => s.lists[l]?.pins?.some((p) => p.id === cardId))
+}
+
+/** `s` with the card taken off every top list it is pinned to. */
+function unpin(s: AppState, cardId: ID): AppState {
+  const from = pinnedIn(s, cardId)
+  if (!from) return s
+  const list = s.lists[from]
+  return { ...s, lists: { ...s.lists, [from]: { ...list, pins: (list.pins ?? []).filter((p) => p.id !== cardId) } } }
 }
 
 /** Account id written on activity of shared boards (set by projects.ts once signed in). */
@@ -642,6 +661,31 @@ function baseReducer(s: AppState, a: Action): AppState {
       for (const [id, c] of Object.entries(cards))
         if (!locked.has(id) && comments(c)) cards[id] = { ...c, comments: c.comments.map((x) => (x.memberId === a.memberId ? { ...x, memberId: a.toId } : x)) }
       return { ...s, cards, members: kept ? s.members : s.members.filter((m) => m.id !== a.memberId) }
+    }
+    case 'pinCard': {
+      const card = s.cards[a.cardId]
+      const target = s.lists[a.listId]
+      if (!card || !target || !isSharedCard(s, card) || !s.boards[s.focusBoardId]?.listIds.includes(a.listId)) return s
+      const next = unpin(s, a.cardId)
+      const list = next.lists[a.listId]
+      const pins = [...(list.pins ?? [])]
+      const at = a.before ? pins.findIndex((p) => p.id === a.before) : -1
+      // Before another pinned card: keep its place in the order; otherwise anchored to the own card after it.
+      const pin = { id: a.cardId, before: at >= 0 ? pins[at].before : a.before }
+      if (at >= 0) pins.splice(at, 0, pin)
+      else pins.push(pin)
+      return { ...next, lists: { ...next.lists, [a.listId]: { ...list, pins } } }
+    }
+    case 'unpinCard':
+      return unpin(s, a.cardId)
+    case 'seeAssigned': {
+      const seen = new Set(s.assignedSeen ?? [])
+      const fresh = a.cardIds.filter((id) => !seen.has(id))
+      if (!fresh.length) return s
+      let next: AppState = { ...s, assignedSeen: [...(s.assignedSeen ?? []), ...fresh] }
+      const inbox = inboxList(s, 'normal')
+      for (const id of fresh) if (inbox && !pinnedIn(next, id)) next = baseReducer(next, { type: 'pinCard', cardId: id, listId: inbox, before: null })
+      return next
     }
     case 'shareBoard': {
       const board = s.boards[a.boardId]

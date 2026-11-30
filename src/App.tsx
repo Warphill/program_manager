@@ -153,7 +153,12 @@ export default function App({ account }: { account: Account | null }) {
   const [companyLoaded, setCompanyLoaded] = useState(false)
   const [openCardId, setOpenCardId] = useState<ID | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [appearanceOpen, setAppearanceOpen] = useState(false)
+  // #company-calendar (the QR code on 設定 › 擴充分頁 › 公司行事曆) opens that settings page straight away.
+  const [linkedPage] = useState(() => (window.location.hash === '#company-calendar' ? ('company' as const) : undefined))
+  const [appearanceOpen, setAppearanceOpen] = useState(!!linkedPage)
+  useEffect(() => {
+    if (linkedPage) history.replaceState(null, '', window.location.pathname + window.location.search)
+  }, [linkedPage])
   const [trashOpen, setTrashOpen] = useState(false)
   const [bgOpen, setBgOpen] = useState(false)
   const bgRef = useRef<HTMLDivElement>(null)
@@ -432,7 +437,7 @@ export default function App({ account }: { account: Account | null }) {
         />
       )}
       {trashOpen && <TrashModal state={state} dispatch={dispatch} onClose={() => setTrashOpen(false)} />}
-      {appearanceOpen && <AppearancePanel state={state} dispatch={dispatch} onClose={() => setAppearanceOpen(false)} userId={account?.id} calendar={calendar} onOpenBoard={(id) => {
+      {appearanceOpen && <AppearancePanel state={state} dispatch={dispatch} onClose={() => setAppearanceOpen(false)} userId={account?.id} calendar={calendar} initialPage={linkedPage} onOpenBoard={(id) => {
         setAppearanceOpen(false)
         setBoardId(id)
       }} />}

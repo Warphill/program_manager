@@ -4055,3 +4055,15 @@ input.full {
 .company-steps .btn {
   margin-top: 4px;
 }
+.qr-box {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 8px 0 4px;
+}
+.qr-box img {
+  flex: 0 0 auto;
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px;
+}

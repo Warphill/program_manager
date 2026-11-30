@@ -45,9 +45,11 @@ interface Props {
   calendar?: { accounts: CalendarAccount[] | null; error: string; syncNow: () => void }
   /** Opens a board (from the shared project list under 成員與共用). */
   onOpenBoard?: (id: string) => void
+  /** Page to open on (a link such as #company-calendar from the QR code on that page). */
+  initialPage?: Page
 }
 
-type Page = 'theme' | 'text' | 'layout' | 'card' | 'calendar' | 'beamup' | 'members' | 'backup' | 'json' | 'synclog' | 'auto' | 'folio' | 'company'
+export type Page = 'theme' | 'text' | 'layout' | 'card' | 'calendar' | 'beamup' | 'members' | 'backup' | 'json' | 'synclog' | 'auto' | 'folio' | 'company'
 
 const PAGE_TITLES: Record<Page, string> = {
   theme: '主題與顏色',
@@ -92,13 +94,13 @@ function Row({ icon, color, label, value, onClick }: { icon: ReactNode; color: s
 }
 
 /** Settings drawer: a menu of grouped rows; each opens its own page. */
-export function AppearancePanel({ state, dispatch, onClose, userId, calendar, onOpenBoard }: Props) {
+export function AppearancePanel({ state, dispatch, onClose, userId, calendar, onOpenBoard, initialPage }: Props) {
   const sharedCount = Object.values(state.boards).filter((b) => b.projectId).length
   const t = state.theme
   const set = (patch: Partial<Theme>) => dispatch({ type: 'setTheme', patch })
   const [json, setJson] = useState('')
   const [jsonError, setJsonError] = useState('')
-  const [page, setPage] = useState<Page | null>(null)
+  const [page, setPage] = useState<Page | null>(initialPage ?? null)
 
   // Escape goes back a page first, then closes.
   useEffect(() => {

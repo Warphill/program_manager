@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import QRCode from 'qrcode'
 import { Copy, Download, Link2, RefreshCw } from 'lucide-react'
 import type { AppState } from '../types'
 import type { Action } from '../store'
@@ -72,6 +73,14 @@ export function CompanyCalendarSettings({ state, dispatch, userId }: { state: Ap
   const [note, setNote] = useState('')
 
   const supported = !!userId && usesSupabase()
+  const isPhone = /iPhone|iPod/.test(navigator.userAgent)
+  const [qr, setQr] = useState('')
+  useEffect(() => {
+    if (isPhone) return
+    const link = new URL(document.baseURI)
+    link.hash = 'company-calendar'
+    QRCode.toDataURL(link.toString(), { margin: 1, width: 360 }).then(setQr, () => setQr(''))
+  }, [isPhone])
   const refresh = useCallback(() => {
     if (!userId) return Promise.resolve()
     return Promise.all([loadCompanyKey(userId), loadCompanyCalendar(userId)]).then(
@@ -137,8 +146,7 @@ export function CompanyCalendarSettings({ state, dispatch, userId }: { state: Ap
       setNote((e as { message?: string }).message ?? '儲存失敗')
     }
   }
-  const shortcutUrl = new URL('company-calendar.shortcut', document.baseURI).toString()
-  const signCommand = 'cd ~/Downloads && shortcuts sign --mode anyone --input company-calendar.shortcut --output 公司行事曆.shortcut && open .'
+  const signedUrl = new URL('company-calendar-signed.shortcut', document.baseURI).toString()
 
   return (
     <section>
@@ -157,24 +165,33 @@ export function CompanyCalendarSettings({ state, dispatch, userId }: { state: Ap
       {status === 'ready' && conn && (
         <>
           <h4>第 1 步：把捷徑裝到 iPhone（只要做一次）</h4>
-          <ol className="company-steps small">
+          {!isPhone && (
+            <div className="qr-box">
+              {qr && <img src={qr} alt="用 iPhone 相機掃描，在手機上打開這一頁" width={180} height={180} />}
+              <p className="small">
+                用 <b>iPhone 的相機</b>掃這個 QR code，會在手機上打開這一頁（要用同一個帳號登入），然後照下面的 a、b 做。
+              </p>
+            </div>
+          )}
+          <ol className="company-steps small" type="a">
             <li>
-              在 <b>Mac</b> 上打開這一頁，按這裡下載捷徑檔：
-              <br />
-              <a className="btn small" href={shortcutUrl} download="company-calendar.shortcut">
-                <Download size={13} /> 下載捷徑檔
-              </a>
-            </li>
-            <li>
-              Mac 上打開「<b>終端機</b>」（按 ⌘ 空白鍵，打「終端機」），複製下面這一行貼上，按 Enter。等幾秒，會打開「下載項目」資料夾，裡面多一個「公司行事曆.shortcut」。
-              {field('要貼到終端機的指令', signCommand)}
-            </li>
-            <li>
-              把「公司行事曆.shortcut」用 <b>AirDrop</b> 傳到 iPhone → iPhone 上點「加入捷徑」。它問連接碼時，貼上這個：
+              先按這裡複製你的連接碼：
               {field('連接碼', conn.key)}
             </li>
+            <li>
+              再按「安裝捷徑」→ 手機會問要不要打開／下載，選「允許」或「打開」→ 出現捷徑畫面後按「<b>加入捷徑</b>」→ 它問連接碼時，長按輸入欄「貼上」→ 完成。
+              <br />
+              <a className="btn primary small" href={signedUrl}>
+                <Download size={13} /> 安裝捷徑
+              </a>
+            </li>
           </ol>
-          <p className="muted small">同事要用的話，直接把這個「公司行事曆.shortcut」AirDrop 給他，他只要做第 3 步（貼他自己在這一頁產生的連接碼）。</p>
+          <details className="small">
+            <summary>安裝不起來？</summary>
+            <p className="muted small">
+              如果按「安裝捷徑」只出現下載、沒有跳到捷徑 App：打開「檔案」App →「下載項目」→ 點「company-calendar-signed.shortcut」。還是不行的話，請已經裝好的同事在捷徑 App 長按「公司行事曆」→「分享」→ 用 AirDrop 傳給你。
+            </p>
+          </details>
 
           <h4>第 2 步：試跑一次</h4>
           <p className="small">

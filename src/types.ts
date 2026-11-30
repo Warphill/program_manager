@@ -156,6 +156,8 @@ export interface TrashItem {
 export interface Extensions {
   /** Folio notebook (antony910911/folio), embedded from the person's own Folio address. */
   folio: { enabled: boolean; url: string }
+  /** Read-only company calendar sent from the person's iPhone (supabase/company-calendar.sql). */
+  companyCalendar: { enabled: boolean }
 }
 
 export type ExtensionKind = keyof Extensions

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   Braces,
+  Building2,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -32,7 +33,7 @@ import { DataTransfer } from './DataTransfer'
 import { BeamupConnect } from './BeamupConnect'
 import { CalendarConnect } from './CalendarConnect'
 import { SyncLogPanel } from './SyncLogPanel'
-import { FolioSettings } from './ExtensionSettings'
+import { CompanyCalendarSettings, FolioSettings } from './ExtensionSettings'
 import { extensionsOf } from '../extensions'
 import type { CalendarAccount } from '../calendar'
 
@@ -45,7 +46,7 @@ interface Props {
   calendar?: { accounts: CalendarAccount[] | null; error: string; syncNow: () => void }
 }
 
-type Page = 'theme' | 'text' | 'layout' | 'card' | 'calendar' | 'beamup' | 'members' | 'backup' | 'json' | 'synclog' | 'auto' | 'folio'
+type Page = 'theme' | 'text' | 'layout' | 'card' | 'calendar' | 'beamup' | 'members' | 'backup' | 'json' | 'synclog' | 'auto' | 'folio' | 'company'
 
 const PAGE_TITLES: Record<Page, string> = {
   theme: '主題與顏色',
@@ -60,6 +61,7 @@ const PAGE_TITLES: Record<Page, string> = {
   synclog: '同步紀錄',
   auto: '自動整理',
   folio: 'Folio 分頁',
+  company: '公司行事曆',
 }
 const MODE_NAMES: Record<Theme['mode'], string> = { light: '淺色', dark: '深色', system: '跟隨系統' }
 const CARD_STYLE_NAMES: Record<Theme['cardStyle'], string> = { shadow: '陰影', flat: '平面', outline: '線框', glass: '玻璃' }
@@ -155,6 +157,15 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar }: 
                   value={extensionsOf(state.extensions).folio.enabled ? '開' : '關'}
                   onClick={() => setPage('folio')}
                 />
+                {userId && (
+                  <Row
+                    icon={<Building2 size={16} />}
+                    color="#ff9f0a"
+                    label="公司行事曆"
+                    value={extensionsOf(state.extensions).companyCalendar.enabled ? '開' : '關'}
+                    onClick={() => setPage('company')}
+                  />
+                )}
               </SettingsGroup>
               <SettingsGroup title="自動">
                 <Row
@@ -391,6 +402,7 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar }: 
           {page === 'backup' && <DataTransfer state={state} dispatch={dispatch} />}
           {page === 'synclog' && <SyncLogPanel />}
           {page === 'folio' && <FolioSettings state={state} dispatch={dispatch} />}
+          {page === 'company' && <CompanyCalendarSettings state={state} dispatch={dispatch} userId={userId} />}
           {page === 'auto' && (
             <section>
               <Toggle

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   Archive,
+  Building2,
   ChartColumn,
   ChartGantt,
   ChevronRight,
@@ -47,7 +48,9 @@ import { DashboardView } from './views/DashboardView'
 import { ReviewView } from './views/ReviewView'
 import { SplitView } from './views/SplitView'
 import { FolioView } from './views/FolioView'
-import { folioUrl } from './extensions'
+import { CompanyCalendarView } from './views/CompanyCalendarView'
+import { extensionsOf, folioUrl } from './extensions'
+import { usesSupabase } from './supabase'
 import { useCloudSync } from './sync'
 import { useInbox } from './inbox'
 import { useCalendarSync } from './calendar'
@@ -117,6 +120,7 @@ export default function App({ account }: { account: Account | null }) {
   const [ext, setExt] = useState<ExtensionKind | null>(null)
   // Folio stays loaded after it is first opened, so going back to a board and returning keeps its page.
   const [folioLoaded, setFolioLoaded] = useState(false)
+  const [companyLoaded, setCompanyLoaded] = useState(false)
   const [openCardId, setOpenCardId] = useState<ID | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [appearanceOpen, setAppearanceOpen] = useState(false)
@@ -147,6 +151,10 @@ export default function App({ account }: { account: Account | null }) {
   const board = boardId ? state.boards[boardId] : undefined
   const isSplit = !!board && board.id === state.focusBoardId
   const folio = folioUrl(state.extensions)
+  // Needs the self-hosted site's Supabase sign-in: the phone sends the calendar there (supabase/company-calendar.sql).
+  const companyOn = !!account && usesSupabase() && extensionsOf(state.extensions).companyCalendar.enabled
+  const showCompany = ext === 'companyCalendar' && companyOn
+  const showExt = (ext === 'folio' && !!folio) || showCompany
   const showFolio = ext === 'folio' && !!folio
   const openFolio = () => {
     setExt('folio')
@@ -157,8 +165,8 @@ export default function App({ account }: { account: Account | null }) {
 
   return (
     <div
-      className={(board && !showFolio ? 'app on-board' : 'app') + (isSplit && !showFolio ? ' split-mode' : '') + (showFolio ? ' on-ext' : '')}
-      style={board && !showFolio ? { background: backgroundCss(board.background) } : undefined}
+      className={(board && !showExt ? 'app on-board' : 'app') + (isSplit && !showExt ? ' split-mode' : '') + (showExt ? ' on-ext' : '')}
+      style={board && !showExt ? { background: backgroundCss(board.background) } : undefined}
     >
       <header className="topbar">
         <button className="brand" onClick={() => setBoardId(null)}>
@@ -193,7 +201,21 @@ export default function App({ account }: { account: Account | null }) {
             <NotebookPen size={16} /> <span className="btn-label">Folio</span>
           </button>
         )}
-        {(!isSplit || showFolio) && (
+        {companyOn && (
+          <button
+            className={'top-btn' + (showCompany ? ' active' : '')}
+            aria-pressed={showCompany}
+            title={showCompany ? '回到剛剛的畫面' : '打開公司行事曆'}
+            onClick={() => {
+              if (showCompany) return setExt(null)
+              setExt('companyCalendar')
+              setCompanyLoaded(true)
+            }}
+          >
+            <Building2 size={16} /> <span className="btn-label">公司行事曆</span>
+          </button>
+        )}
+        {(!isSplit || showExt) && (
           <button className="top-btn" onClick={() => setBoardId(state.focusBoardId)}>
             <Rows2 size={16} /> <span className="btn-label">雙層模式</span>
           </button>
@@ -211,7 +233,8 @@ export default function App({ account }: { account: Account | null }) {
       </header>
 
       {folio && folioLoaded && <FolioView url={folio} hidden={!showFolio} />}
-      {showFolio ? null : !board && reviewAll ? (
+      {account && companyOn && companyLoaded && <CompanyCalendarView userId={account.id} hidden={!showCompany} />}
+      {showExt ? null : !board && reviewAll ? (
         <main className="home review-page">
           <button className="btn" onClick={() => setReviewAll(false)}>
             <ArrowLeft size={15} /> 回首頁

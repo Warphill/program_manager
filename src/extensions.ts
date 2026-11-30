@@ -2,13 +2,13 @@
 import type { Extensions } from './types'
 
 export function defaultExtensions(): Extensions {
-  return { folio: { enabled: false, url: '' } }
+  return { folio: { enabled: false, url: '' }, companyCalendar: { enabled: false } }
 }
 
 /** The person's extension settings, with defaults for anything not saved yet. */
 export function extensionsOf(ext: Extensions | undefined): Extensions {
   const d = defaultExtensions()
-  return { folio: { ...d.folio, ...ext?.folio } }
+  return { folio: { ...d.folio, ...ext?.folio }, companyCalendar: { ...d.companyCalendar, ...ext?.companyCalendar } }
 }
 
 /**

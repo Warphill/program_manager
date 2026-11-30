@@ -214,6 +214,16 @@ Mothership 不用開著：做完下面「不開 App 也同步」後，最多 5 �
 - iCloud 的重複行程只能從行事曆那邊修改；在 Mothership 改這類卡片，不會改到 iCloud。
 - 從 Mothership 新增的行程是全天行程；只有帶時間的卡片（例如 Beamup 送來的行程）會是有時段的行程。
 
+## 公司行事曆分頁（唯讀，由 iPhone 送過來）
+
+適合公司行事曆在公司網路裡面（例如要 VPN 的 Exchange），Mothership 的雲端連不進去、但 iPhone 看得到的情況。iPhone 用「捷徑」每天定時把接下來 3 週的行程送到 Mothership，上方「公司行事曆」分頁就會列出來。只顯示，不會寫回公司行事曆，也不會變成卡片。
+
+1. Supabase → **SQL Editor** → **New query**，貼上 [`supabase/company-calendar.sql`](supabase/company-calendar.sql) 全部內容 → **Run**（只要做一次）。
+2. Mothership → **設定 → 擴充分頁 → 公司行事曆**：打開開關 → **產生連接碼**。
+3. 照同一頁下面的步驟在 iPhone 的「捷徑」App 建立捷徑和自動化（網址、apikey、連接碼都可以從那一頁複製）。
+
+送過去的只有標題、時間和地點，存在你自己的 Supabase，請先確認符合公司的資料規定。每個人用自己的連接碼，只看得到自己手機送來的行程。
+
 ## 把 claude.ai 版的資料搬過來
 
 1. 打開舊的 claude.ai 版 → 右上角「設定」→ **備份與搬家** → 按 **複製全部資料**。

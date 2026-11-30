@@ -13,6 +13,7 @@ import {
   House,
   ArrowLeft,
   LogOut,
+  NotebookPen,
   RefreshCw,
   Image,
   Plus,
@@ -26,7 +27,7 @@ import {
   Type,
   X,
 } from 'lucide-react'
-import type { Board, BoardBackground, Filter, ID, ViewKind } from './types'
+import type { Board, BoardBackground, ExtensionKind, Filter, ID, ViewKind } from './types'
 import { BOARD_TEMPLATES, LABEL_COLORS, cardBoard, doneDate, emptyFilter, useAppStore } from './store'
 import type { Action } from './store'
 import { BACKGROUND_PRESETS, backgroundCss, defaultBackground, labelStyle, themeVars } from './theme'
@@ -45,6 +46,8 @@ import { TimelineView } from './views/TimelineView'
 import { DashboardView } from './views/DashboardView'
 import { ReviewView } from './views/ReviewView'
 import { SplitView } from './views/SplitView'
+import { FolioView } from './views/FolioView'
+import { folioUrl } from './extensions'
 import { useCloudSync } from './sync'
 import { useInbox } from './inbox'
 import { useCalendarSync } from './calendar'
@@ -103,12 +106,17 @@ export default function App({ account }: { account: Account | null }) {
   const [filter, setFilter] = useState<Filter>(emptyFilter)
   // Label ids are per board, so a filter never carries over to another board.
   const setBoardId = (id: ID | null) => {
+    setExt(null)
     setBoardIdRaw(id)
     setFilter(emptyFilter)
     setReviewAll(false)
   }
   /** The all-boards year review, opened from the home page. */
   const [reviewAll, setReviewAll] = useState(false)
+  /** Open extension tab (擴充分頁), shown in place of the home page or board. */
+  const [ext, setExt] = useState<ExtensionKind | null>(null)
+  // Folio stays loaded after it is first opened, so going back to a board and returning keeps its page.
+  const [folioLoaded, setFolioLoaded] = useState(false)
   const [openCardId, setOpenCardId] = useState<ID | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [appearanceOpen, setAppearanceOpen] = useState(false)
@@ -138,13 +146,19 @@ export default function App({ account }: { account: Account | null }) {
 
   const board = boardId ? state.boards[boardId] : undefined
   const isSplit = !!board && board.id === state.focusBoardId
+  const folio = folioUrl(state.extensions)
+  const showFolio = ext === 'folio' && !!folio
+  const openFolio = () => {
+    setExt('folio')
+    setFolioLoaded(true)
+  }
   const openCard = openCardId ? state.cards[openCardId] : undefined
   const me = state.members.find((m) => m.id === state.currentMemberId)
 
   return (
     <div
-      className={(board ? 'app on-board' : 'app') + (isSplit ? ' split-mode' : '')}
-      style={board ? { background: backgroundCss(board.background) } : undefined}
+      className={(board && !showFolio ? 'app on-board' : 'app') + (isSplit && !showFolio ? ' split-mode' : '') + (showFolio ? ' on-ext' : '')}
+      style={board && !showFolio ? { background: backgroundCss(board.background) } : undefined}
     >
       <header className="topbar">
         <button className="brand" onClick={() => setBoardId(null)}>
@@ -169,7 +183,17 @@ export default function App({ account }: { account: Account | null }) {
           </>
         )}
         <span className="spacer" />
-        {!isSplit && (
+        {folio && (
+          <button
+            className={'top-btn' + (showFolio ? ' active' : '')}
+            aria-pressed={showFolio}
+            title={showFolio ? '回到剛剛的畫面' : '打開 Folio'}
+            onClick={() => (showFolio ? setExt(null) : openFolio())}
+          >
+            <NotebookPen size={16} /> <span className="btn-label">Folio</span>
+          </button>
+        )}
+        {(!isSplit || showFolio) && (
           <button className="top-btn" onClick={() => setBoardId(state.focusBoardId)}>
             <Rows2 size={16} /> <span className="btn-label">雙層模式</span>
           </button>
@@ -186,7 +210,8 @@ export default function App({ account }: { account: Account | null }) {
         {me && <Avatar member={me} size={30} />}
       </header>
 
-      {!board && reviewAll ? (
+      {folio && folioLoaded && <FolioView url={folio} hidden={!showFolio} />}
+      {showFolio ? null : !board && reviewAll ? (
         <main className="home review-page">
           <button className="btn" onClick={() => setReviewAll(false)}>
             <ArrowLeft size={15} /> 回首頁

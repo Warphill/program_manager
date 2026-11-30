@@ -61,6 +61,7 @@ import type { Members } from './projects'
 import { isReadOnlyBoard } from './store'
 import { reloadDocs, usesSupabase } from './supabase'
 import { ShareDialog } from './components/ShareDialog'
+import { AssignedToMe } from './components/AssignedToMe'
 
 const VIEWS: { kind: ViewKind; name: string; icon: ReactNode }[] = [
   { kind: 'board', name: '看板', icon: <SquareKanban size={15} /> },
@@ -262,7 +263,7 @@ export default function App({ account }: { account: Account | null }) {
             <LogOut size={15} /> <span className="btn-label">登出</span>
           </button>
         )}
-        {me && <Avatar member={me} size={30} />}
+        {(members.me ?? me) && <Avatar member={(members.me ?? me)!} size={30} />}
       </header>
 
       {folio && folioLoaded && <FolioView url={folio} hidden={!showFolio} />}
@@ -281,6 +282,7 @@ export default function App({ account }: { account: Account | null }) {
           onOpen={(id) => setBoardId(id)}
           onReview={() => setReviewAll(true)}
           onTrash={() => setTrashOpen(true)}
+          onOpenCard={setOpenCardId}
           synced={sync.status !== 'local'}
         />
       ) : (
@@ -358,6 +360,7 @@ export default function App({ account }: { account: Account | null }) {
             setFilter={setFilter}
           />
 
+          {isSplit && <AssignedToMe state={state} openCard={setOpenCardId} compact />}
           {isSplit ? (
             <SplitView state={state} filter={filter} dispatch={dispatch} openCard={setOpenCardId} openBoard={(id) => setBoardId(id)} />
           ) : (
@@ -429,7 +432,10 @@ export default function App({ account }: { account: Account | null }) {
         />
       )}
       {trashOpen && <TrashModal state={state} dispatch={dispatch} onClose={() => setTrashOpen(false)} />}
-      {appearanceOpen && <AppearancePanel state={state} dispatch={dispatch} onClose={() => setAppearanceOpen(false)} userId={account?.id} calendar={calendar} />}
+      {appearanceOpen && <AppearancePanel state={state} dispatch={dispatch} onClose={() => setAppearanceOpen(false)} userId={account?.id} calendar={calendar} onOpenBoard={(id) => {
+        setAppearanceOpen(false)
+        setBoardId(id)
+      }} />}
     </div>
     </MembersContext.Provider>
     </ProjectsContext.Provider>
@@ -442,6 +448,7 @@ function Home({
   onOpen,
   onReview,
   onTrash,
+  onOpenCard,
   synced,
 }: {
   state: ReturnType<typeof useAppStore>[0]
@@ -449,6 +456,7 @@ function Home({
   onOpen: (id: ID) => void
   onReview: () => void
   onTrash: () => void
+  onOpenCard: (id: ID) => void
   synced: boolean
 }) {
   const [title, setTitle] = useState('')
@@ -517,6 +525,7 @@ function Home({
           </span>
         </button>
       </div>
+      <AssignedToMe state={state} openCard={onOpenCard} />
       <h2 className="section-title">
         你的看板 <span className="section-count">{state.boardOrder.length}</span>
       </h2>

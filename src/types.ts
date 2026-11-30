@@ -110,6 +110,8 @@ export interface ActivityEntry {
   boardId: ID
   text: string
   at: string
+  /** Account that did it, on a shared project's board (shown as the member's name). */
+  by?: ID
 }
 
 export interface Theme {

@@ -14,13 +14,11 @@ import {
   Moon,
   NotebookPen,
   Palette,
-  Plus,
   ScrollText,
   RotateCcw,
   Sparkles,
   SquareStack,
   Sun,
-  Trash2,
   Type,
   Users,
   X,
@@ -30,6 +28,7 @@ import type { Action } from '../store'
 import { ACCENT_SWATCHES, FONT_NAMES, THEME_PRESETS, defaultTheme, isTheme } from '../theme'
 import { ColorPicker, Segmented, Slider, Toggle } from './controls'
 import { DataTransfer } from './DataTransfer'
+import { MembersSettings } from './MembersSettings'
 import { BeamupConnect } from './BeamupConnect'
 import { CalendarConnect } from './CalendarConnect'
 import { SyncLogPanel } from './SyncLogPanel'
@@ -44,6 +43,8 @@ interface Props {
   /** Signed-in Supabase user; enables the Beamup and calendar connections. */
   userId?: string
   calendar?: { accounts: CalendarAccount[] | null; error: string; syncNow: () => void }
+  /** Opens a board (from the shared project list under 成員與共用). */
+  onOpenBoard?: (id: string) => void
 }
 
 type Page = 'theme' | 'text' | 'layout' | 'card' | 'calendar' | 'beamup' | 'members' | 'backup' | 'json' | 'synclog' | 'auto' | 'folio' | 'company'
@@ -55,7 +56,7 @@ const PAGE_TITLES: Record<Page, string> = {
   card: '卡片',
   calendar: '行事曆同步',
   beamup: 'Beamup',
-  members: '成員',
+  members: '成員與共用',
   backup: '備份與搬家',
   json: '主題檔案',
   synclog: '同步紀錄',
@@ -91,12 +92,12 @@ function Row({ icon, color, label, value, onClick }: { icon: ReactNode; color: s
 }
 
 /** Settings drawer: a menu of grouped rows; each opens its own page. */
-export function AppearancePanel({ state, dispatch, onClose, userId, calendar }: Props) {
+export function AppearancePanel({ state, dispatch, onClose, userId, calendar, onOpenBoard }: Props) {
+  const sharedCount = Object.values(state.boards).filter((b) => b.projectId).length
   const t = state.theme
   const set = (patch: Partial<Theme>) => dispatch({ type: 'setTheme', patch })
   const [json, setJson] = useState('')
   const [jsonError, setJsonError] = useState('')
-  const [newMember, setNewMember] = useState('')
   const [page, setPage] = useState<Page | null>(null)
 
   // Escape goes back a page first, then closes.
@@ -177,7 +178,7 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar }: 
                 />
               </SettingsGroup>
               <SettingsGroup title="資料">
-                <Row icon={<Users size={16} />} color="#007aff" label="成員" value={`${state.members.length} 人`} onClick={() => setPage('members')} />
+                <Row icon={<Users size={16} />} color="#007aff" label="成員與共用" value={sharedCount ? `${sharedCount} 個共用專案` : ''} onClick={() => setPage('members')} />
                 <Row icon={<HardDriveDownload size={16} />} color="#8e8e93" label="備份與搬家" onClick={() => setPage('backup')} />
                 <Row icon={<Braces size={16} />} color="#636366" label="主題檔案" value="匯出／匯入" onClick={() => setPage('json')} />
                 <Row icon={<ScrollText size={16} />} color="#48484a" label="同步紀錄" onClick={() => setPage('synclog')} />
@@ -354,51 +355,7 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar }: 
           )}
           {page === 'calendar' && userId && calendar && <CalendarConnect {...calendar} />}
           {page === 'beamup' && userId && <BeamupConnect userId={userId} />}
-          {page === 'members' && (
-            <>
-            <section>
-              {state.members.map((m) => (
-                <div key={m.id} className="row">
-                  <input
-                    type="color"
-                    value={m.color}
-                    onChange={(e) => dispatch({ type: 'updateMember', memberId: m.id, patch: { color: e.target.value } })}
-                  />
-                  <input
-                    value={m.name}
-                    onChange={(e) => dispatch({ type: 'updateMember', memberId: m.id, patch: { name: e.target.value } })}
-                  />
-                  <button
-                    className="icon-btn"
-                    disabled={m.id === state.currentMemberId}
-                    title={m.id === state.currentMemberId ? '無法刪除自己' : '刪除成員'}
-                    onClick={() => dispatch({ type: 'deleteMember', memberId: m.id })}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              ))}
-              <form
-                className="row"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (!newMember.trim()) return
-                  dispatch({
-                    type: 'addMember',
-                    name: newMember.trim(),
-                    color: ACCENT_SWATCHES[state.members.length % ACCENT_SWATCHES.length],
-                  })
-                  setNewMember('')
-                }}
-              >
-                <input placeholder="新成員名稱" value={newMember} onChange={(e) => setNewMember(e.target.value)} />
-                <button className="btn">
-                  <Plus size={14} /> 新增
-                </button>
-              </form>
-            </section>
-            </>
-          )}
+          {page === 'members' && <MembersSettings state={state} dispatch={dispatch} onOpenBoard={onOpenBoard} />}
           {page === 'backup' && <DataTransfer state={state} dispatch={dispatch} />}
           {page === 'synclog' && <SyncLogPanel />}
           {page === 'folio' && <FolioSettings state={state} dispatch={dispatch} />}

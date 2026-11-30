@@ -242,6 +242,8 @@ export type Action =
   | { type: 'hydrate'; state: AppState }
   /** A board became a shared project (supabase/shared.sql); its board and lists move there on the next save. */
   | { type: 'shareBoard'; boardId: ID; projectId: string }
+  /** An old name tag handed over to a person's account: their cards are assigned to it, the tag is removed. */
+  | { type: 'bindMember'; memberId: ID; toId: ID }
 
 export function boardOfList(s: AppState, listId: ID): ID | undefined {
   return Object.keys(s.boards).find((b) => s.boards[b].listIds.includes(listId))
@@ -277,10 +279,26 @@ export function cardBoard(s: AppState, card: Card): Board {
   return s.boards[card.homeBoardId ?? ''] ?? s.boards[boardOfList(s, card.listId) ?? ''] ?? s.boards[s.focusBoardId]
 }
 
+/** Account id written on activity of shared boards (set by projects.ts once signed in). */
+let actor: ID | null = null
+export function setActivityActor(id: ID | null) {
+  actor = id
+}
+
 function log(s: AppState, boardId: ID | undefined, text: string): AppState {
   if (!boardId) return s
-  const entry = { id: uid(), boardId, text, at: new Date().toISOString() }
-  return { ...s, activity: [entry, ...s.activity].slice(0, 200) }
+  const by = s.boards[boardId]?.projectId && actor ? { by: actor } : {}
+  const entry = { id: uid(), boardId, text, at: new Date().toISOString(), ...by }
+  // Kept per place: this user's own boards, and each shared project (whose activity everyone in it shares),
+  // so a busy personal day never pushes a project's history out.
+  const counts = new Map<string, number>()
+  const activity = [entry, ...s.activity].filter((a) => {
+    const place = s.boards[a.boardId]?.projectId ?? ''
+    const n = (counts.get(place) ?? 0) + 1
+    counts.set(place, n)
+    return n <= (place ? 100 : 200)
+  })
+  return { ...s, activity }
 }
 
 function baseReducer(s: AppState, a: Action): AppState {
@@ -604,6 +622,27 @@ function baseReducer(s: AppState, a: Action): AppState {
       return a.items.reduce((acc: AppState, item) => (String(item?.type).startsWith('event.') ? ingestEvent(acc, item as InboxEvent) : ingestTodo(acc, item as InboxTodo)), s)
     case 'hydrate':
       return migrate(a.state)
+    case 'bindMember': {
+      if (a.memberId === s.currentMemberId || a.memberId === a.toId) return s
+      // Cards of boards this user may only look at keep the tag (it is still shown, as long as it exists).
+      const locked = new Set<ID>()
+      for (const b of Object.values(s.boards)) if (isReadOnlyBoard(b)) for (const l of b.listIds) for (const c of s.lists[l]?.cardIds ?? []) locked.add(c)
+      let kept = false
+      const cards = { ...s.cards }
+      for (const [id, c] of Object.entries(s.cards)) {
+        if (!c.memberIds.includes(a.memberId)) continue
+        if (locked.has(id)) {
+          kept = true
+          continue
+        }
+        const ids = c.memberIds.filter((m) => m !== a.memberId)
+        cards[id] = { ...c, memberIds: ids.includes(a.toId) ? ids : [...ids, a.toId] }
+      }
+      const comments = (c: Card) => c.comments.some((x) => x.memberId === a.memberId)
+      for (const [id, c] of Object.entries(cards))
+        if (!locked.has(id) && comments(c)) cards[id] = { ...c, comments: c.comments.map((x) => (x.memberId === a.memberId ? { ...x, memberId: a.toId } : x)) }
+      return { ...s, cards, members: kept ? s.members : s.members.filter((m) => m.id !== a.memberId) }
+    }
     case 'shareBoard': {
       const board = s.boards[a.boardId]
       if (!board || board.projectId || a.boardId === s.focusBoardId) return s
@@ -1033,4 +1072,19 @@ export function allBoardCards(s: AppState, boardId: ID): Card[] {
       ? s.boards[boardId].listIds.includes(c.listId) && !c.homeBoardId
       : s.boards[boardId].listIds.includes(c.listId) || c.homeBoardId === boardId,
   )
+}
+
+/** Open cards of shared projects assigned to an account, soonest due first (no due date last). */
+export function assignedCards(s: AppState, accountId: ID): Card[] {
+  const out: Card[] = []
+  for (const id of s.boardOrder) {
+    const b = s.boards[id]
+    if (!b?.projectId) continue
+    for (const l of b.listIds)
+      for (const c of s.lists[l]?.cardIds ?? []) {
+        const card = s.cards[c]
+        if (card && !card.completed && !card.archived && card.memberIds.includes(accountId)) out.push(card)
+      }
+  }
+  return out.sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
 }

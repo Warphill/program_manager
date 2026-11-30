@@ -82,7 +82,7 @@ async function call<T>(conn: { url: string; token: string }, path: string, init:
   try {
     res = await fetch(conn.url + '/ext/v1' + path, {
       ...init,
-      headers: { Authorization: `Bearer ${conn.token}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { ...(conn.token ? { Authorization: `Bearer ${conn.token}` } : {}), ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
     })
   } catch {
     throw new GrabitError('連不到 Grabit，請檢查網址或網路', 0, 'network')
@@ -107,6 +107,21 @@ export function grabitFiles(conn: GrabitConnection, opts: { q?: string; source?:
 /** A 5-minute link to open the file; Grabit checks this person's access again first. */
 export const grabitAccess = (conn: GrabitConnection, fileId: number, inline: boolean) =>
   call<{ url: string; expires_at: string; name: string }>(conn, `/files/${fileId}/access`, { method: 'POST', body: JSON.stringify({ inline }) })
+
+/**
+ * A share pass for this one file, made with the attacher's own access. Kept on the card, it lets anyone who can see
+ * the card open that file (no Grabit account needed); Grabit drops it when revoked or when the attacher loses access.
+ */
+export const grabitShare = (conn: GrabitConnection, fileId: number, label: string) =>
+  call<{ share: string }>(conn, `/files/${fileId}/share`, { method: 'POST', body: JSON.stringify({ label }) })
+
+/** Open a shared attachment: no key, just the share pass kept on the card. */
+export const grabitSharedAccess = (url: string, share: string, inline: boolean) =>
+  call<{ url: string; expires_at: string; name: string }>({ url, token: '' }, '/shared/access', { method: 'POST', body: JSON.stringify({ share, inline }) })
+
+/** Revoke a share pass (the attachment was taken off the card). */
+export const grabitSharedRevoke = (url: string, share: string) =>
+  call<{ revoked: number }>({ url, token: '' }, '/shared/revoke', { method: 'POST', body: JSON.stringify({ share }) })
 
 /** The signed-in person's Grabit connection: undefined while loading, null when not connected. */
 export function useGrabit(): { conn: GrabitConnection | null | undefined; userId: string | null } {

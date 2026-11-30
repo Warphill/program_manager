@@ -34,6 +34,13 @@ export interface CardAttachment {
   name: string
   /** LINE group it came from, when attached. */
   source?: string
+  /** Grabit address the file lives on (https origin), for opening it via `share`. */
+  url?: string
+  /**
+   * Share pass for this one file, made with the attacher's access: anyone who can see the card can open the file
+   * with it, without a Grabit account. Absent on attachments made before sharing existed (then each viewer's own key is used).
+   */
+  share?: string
   linkedAt: string
   /** Member id of who attached it. */
   linkedBy?: string

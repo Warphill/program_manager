@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { ExternalLink, FileText, Paperclip, Search, X } from 'lucide-react'
 import type { Card, CardAttachment } from '../types'
-import { GrabitError, formatSize, grabitAccess, grabitFiles, grabitSources, useGrabit } from '../grabit'
+import { GrabitError, formatSize, grabitAccess, grabitFiles, grabitShare, grabitSharedAccess, grabitSharedRevoke, grabitSources, useGrabit } from '../grabit'
 import type { GrabitConnection, GrabitFile } from '../grabit'
 
 /**
- * 卡片 › 附件: Grabit files linked to the card. Only the reference is kept on the card; opening asks Grabit for
- * a short-lived link with the viewer's own key, so on a shared project each person needs access to the file in Grabit.
+ * 卡片 › 附件: Grabit files linked to the card. The card keeps the reference plus a share pass for that one file,
+ * made with the attacher's access, so anyone who can see the card can open it (Grabit gives a 5-minute link).
+ * Older attachments without a pass are opened with the viewer's own Grabit key.
  */
 export function GrabitAttachments({
   card,
@@ -23,27 +24,54 @@ export function GrabitAttachments({
   const { conn } = useGrabit()
   const [picking, setPicking] = useState(false)
   const [note, setNote] = useState('')
+  const [attaching, setAttaching] = useState(false)
   const [unavailable, setUnavailable] = useState<Record<number, string>>({})
   const list = card.attachments ?? []
   if (conn === null && list.length === 0) return null // not connected and nothing attached: keep the card tidy
 
   const open = async (a: CardAttachment) => {
-    if (!conn) return setNote('要先到「設定 → 連接 → Grabit」連接你的 Grabit，才能開啟附件。')
+    const shared = !!(a.share && a.url)
+    if (!shared && !conn) return setNote('這個附件是舊的掛法，要先到「設定 → 連接 → Grabit」連接你的 Grabit 才能開啟。')
     // Open the tab first (in the click) so Safari doesn't block it as a pop-up, then point it at the file.
     const tab = window.open('about:blank', '_blank')
     try {
-      const r = await grabitAccess(conn, a.fileId, true)
+      const r = shared ? await grabitSharedAccess(a.url!, a.share!, true) : await grabitAccess(conn!, a.fileId, true)
       if (tab) tab.location.replace(r.url)
       else window.open(r.url, '_blank')
       setNote('')
     } catch (e) {
       tab?.close()
       const err = e as GrabitError
-      if (err.status === 404) setUnavailable((u) => ({ ...u, [a.fileId]: '在 Grabit 找不到，或你沒有這個群組的權限' }))
+      if (err.status === 404)
+        setUnavailable((u) => ({ ...u, [a.fileId]: shared ? '分享已撤銷，或掛上的人已經沒有權限' : '在 Grabit 找不到，或你沒有這個群組的權限' }))
       else setNote(err.message)
     }
   }
-  const remove = (a: CardAttachment) => update({ attachments: list.filter((x) => x.fileId !== a.fileId) })
+  const remove = (a: CardAttachment) => {
+    update({ attachments: list.filter((x) => x.fileId !== a.fileId) })
+    // Taken off the card: the share pass shouldn't open the file any more.
+    if (a.share && a.url) grabitSharedRevoke(a.url, a.share).catch(() => undefined)
+  }
+  const attach = async (files: GrabitFile[]) => {
+    if (!conn) return
+    setAttaching(true)
+    const now = new Date().toISOString()
+    const fresh = files.filter((f) => !list.some((x) => x.fileId === f.id))
+    const added = await Promise.all(
+      fresh.map(async (f): Promise<CardAttachment> => {
+        const base: CardAttachment = { provider: 'grabit', fileId: f.id, name: f.name, source: f.source_name, linkedAt: now, url: conn.url, ...(me ? { linkedBy: me } : {}) }
+        try {
+          const { share } = await grabitShare(conn, f.id, `Mothership 卡片：${card.title}`.slice(0, 120))
+          return { ...base, share }
+        } catch {
+          return base // older Grabit without sharing: viewers open it with their own key
+        }
+      }),
+    )
+    update({ attachments: [...list, ...added] })
+    setAttaching(false)
+    setPicking(false)
+  }
 
   return (
     <section>
@@ -72,19 +100,16 @@ export function GrabitAttachments({
           <Paperclip size={14} /> 從 Grabit 選取
         </button>
       )}
-      {conn === null && list.length > 0 && <p className="muted small">到「設定 → 連接 → Grabit」連接你的 Grabit 後，就能開啟這些附件。</p>}
+      {conn === null && list.some((a) => !a.share) && <p className="muted small">有些附件是舊的掛法，要到「設定 → 連接 → Grabit」連接你的 Grabit 後才能開啟。</p>}
+      {list.some((a) => a.share) && <p className="muted small">看得到這張卡片的人都能開這些附件（只限這幾個檔案，不需要 Grabit 帳號）。</p>}
       {note && <p className="error-text">{note}</p>}
       {picking && conn && (
         <GrabitPicker
           conn={conn}
           already={new Set(list.map((a) => a.fileId))}
+          busy={attaching}
           onClose={() => setPicking(false)}
-          onPick={(files) => {
-            const now = new Date().toISOString()
-            const added = files.map((f) => ({ provider: 'grabit' as const, fileId: f.id, name: f.name, source: f.source_name, linkedAt: now, ...(me ? { linkedBy: me } : {}) }))
-            update({ attachments: [...list, ...added.filter((a) => !list.some((x) => x.fileId === a.fileId))] })
-            setPicking(false)
-          }}
+          onPick={(files) => void attach(files)}
         />
       )}
     </section>
@@ -95,11 +120,13 @@ export function GrabitAttachments({
 function GrabitPicker({
   conn,
   already,
+  busy,
   onClose,
   onPick,
 }: {
   conn: GrabitConnection
   already: Set<number>
+  busy: boolean
   onClose: () => void
   onPick: (files: GrabitFile[]) => void
 }) {
@@ -209,8 +236,8 @@ function GrabitPicker({
           <button className="btn" onClick={onClose}>
             取消
           </button>
-          <button className="btn primary" disabled={picked.size === 0} onClick={() => onPick([...picked.values()])}>
-            關聯所選檔案
+          <button className="btn primary" disabled={picked.size === 0 || busy} onClick={() => onPick([...picked.values()])}>
+            {busy ? '關聯中…' : '關聯所選檔案'}
           </button>
         </div>
       </div>

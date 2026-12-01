@@ -34,7 +34,7 @@ import {
 } from 'lucide-react'
 import type { Board, BoardBackground, ExtensionKind, Filter, ID, ViewKind } from './types'
 import { datedCards } from './views/companyCards'
-import { BOARD_TEMPLATES, LABEL_COLORS, assignedCards, cardBoard, unreadAssigned, emptyFilter, useAppStore } from './store'
+import { BOARD_TEMPLATES, LABEL_COLORS, assignedCards, boardCards, cardBoard, unreadAssigned, emptyFilter, useAppStore } from './store'
 import type { Action } from './store'
 import { BACKGROUND_PRESETS, backgroundCss, defaultBackground, labelStyle, themeVars } from './theme'
 import { Avatar, BrandMark, InlineEdit } from './components/common'
@@ -557,8 +557,8 @@ function Home({
       <div className="board-grid">
         {state.boardOrder.map((id) => {
           const b = state.boards[id]
-          const cardIds = b.listIds.flatMap((l) => state.lists[l].cardIds)
-          const done = cardIds.filter((c) => state.cards[c].completed).length
+          const cards = boardCards(state, id)
+          const done = cards.filter((c) => c.completed).length
           return (
             <button key={id} className="board-tile" style={{ background: backgroundCss(b.background) }} onClick={() => onOpen(id)}>
               <span className="board-tile-lists">
@@ -570,10 +570,10 @@ function Home({
                 {b.projectId && <Users size={14} aria-label="共用專案" />} {b.title}
               </strong>
               <span className="board-tile-meta">
-                {b.listIds.length} 個清單 · {cardIds.length} 張卡片
+                {cards.length - done} 張未完成 · 共 {cards.length} 張
               </span>
               <span className="board-tile-progress">
-                <span style={{ width: `${cardIds.length ? (done / cardIds.length) * 100 : 0}%` }} />
+                <span style={{ width: `${cards.length ? (done / cards.length) * 100 : 0}%` }} />
               </span>
             </button>
           )

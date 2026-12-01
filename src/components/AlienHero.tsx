@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { Check, Flame, Lock, X } from 'lucide-react'
 import type { AppState, Card } from '../types'
 import type { Action } from '../store'
-import { isOverdue, today } from '../store'
+import { emptyFilter, isOverdue, liveCards, today } from '../store'
+import { visibleCards } from '../dnd'
 import {
   ACCESSORIES,
   ALIENS,
@@ -25,7 +26,7 @@ import type { Mascot } from '../alien'
 const WEEK = ['日', '一', '二', '三', '四', '五', '六']
 
 function openCards(state: AppState): Card[] {
-  return Object.values(state.cards).filter((c) => !c.archived && !c.completed)
+  return liveCards(state).filter((c) => !c.completed)
 }
 
 /** What the alien can bring up about your boards. */
@@ -38,7 +39,7 @@ function contextLines(state: AppState): string[] {
   if (overdue) lines.push(`有 ${overdue} 張卡片逾期了！`)
   if (dueToday) lines.push(`今天有 ${dueToday} 張卡片到期`)
   const urgent = state.boards[state.focusBoardId].listIds.map((id) => state.lists[id]).find((l) => l.title.includes('急'))
-  const urgentCount = urgent ? urgent.cardIds.filter((id) => !state.cards[id].archived && !state.cards[id].completed).length : 0
+  const urgentCount = urgent ? visibleCards(state, urgent.id, emptyFilter).length : 0
   if (urgentCount) lines.push(`「${urgent!.title}」裡還有 ${urgentCount} 張`)
   lines.push(open.length ? `還有 ${open.length} 張卡片沒完成，加油！` : '卡片都完成了，好厲害！')
   return lines

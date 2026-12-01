@@ -293,6 +293,16 @@ export function cardBoard(s: AppState, card: Card): Board {
   return s.boards[card.homeBoardId ?? ''] ?? s.boards[boardOfList(s, card.listId) ?? ''] ?? s.boards[s.focusBoardId]
 }
 
+/**
+ * Every card that is really on a list and not archived. Counts start from here, so a card left behind by a sync
+ * (in `cards` but on no list) is never counted.
+ */
+export function liveCards(s: AppState): Card[] {
+  const out: Card[] = []
+  for (const l of Object.values(s.lists)) for (const id of l.cardIds) if (s.cards[id] && !s.cards[id].archived) out.push(s.cards[id])
+  return out
+}
+
 /** The top list a shared card is pinned to, if any. */
 export function pinnedIn(s: AppState, cardId: ID): ID | undefined {
   return s.boards[s.focusBoardId]?.listIds.find((l) => s.lists[l]?.pins?.some((p) => p.id === cardId))
@@ -1130,16 +1140,14 @@ export function useAppStore(userId?: string) {
   return [state, dispatch] as const
 }
 
-/** Cards of a board in list order, excluding archived ones. */
-/** Cards of a board in list order (plus its cards parked in the focus lists), excluding archived ones. */
+/**
+ * Cards of a board in list order, plus its cards moved up to a top list (雙層模式), excluding archived ones.
+ * Every per-project number (home tile, 共用專案 progress, table, dashboard) counts from this, so they agree.
+ */
 export function boardCards(s: AppState, boardId: ID): Card[] {
-  const own = s.boards[boardId].listIds.flatMap((lid) => s.lists[lid].cardIds.map((cid) => s.cards[cid]))
-  const parked =
-    boardId === s.focusBoardId
-      ? []
-      : s.boards[s.focusBoardId].listIds
-          .flatMap((lid) => s.lists[lid].cardIds.map((cid) => s.cards[cid]))
-          .filter((c) => c.homeBoardId === boardId)
+  const on = (lid: ID) => (s.lists[lid]?.cardIds ?? []).map((cid) => s.cards[cid]).filter(Boolean)
+  const own = (s.boards[boardId]?.listIds ?? []).flatMap(on)
+  const parked = boardId === s.focusBoardId ? [] : (s.boards[s.focusBoardId]?.listIds ?? []).flatMap(on).filter((c) => c.homeBoardId === boardId)
   return [...own, ...parked].filter((c) => !c.archived)
 }
 

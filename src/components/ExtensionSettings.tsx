@@ -52,7 +52,7 @@ export function FolioSettings({ state, dispatch }: { state: AppState; dispatch: 
         </button>
       </form>
       {note && <p className="error-text">{note}</p>}
-      {folio.enabled && !folio.url && <p className="muted small">填好網址後，上方就會出現 Folio 按鈕。</p>}
+      {folio.enabled && !folio.url && <p className="muted small">填好網址後，上方就會出現 Folio 按鈕（只在電腦和平板上，手機畫面太小不提供）。</p>}
       <p className="muted small">
         打開後，上方會多一個「Folio」按鈕，按了就在 Mothership 裡面直接使用你自己的 Folio 筆記；再按一次回到剛剛的看板。這個設定只影響你自己，會跟著你的帳號同步到其他裝置。
       </p>

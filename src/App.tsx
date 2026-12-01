@@ -6,6 +6,7 @@ import {
   ChartColumn,
   ChartGantt,
   ChevronRight,
+  ChevronDown,
   ExternalLink,
   CalendarDays,
   Cloud,
@@ -63,7 +64,7 @@ import type { Members } from './projects'
 import { isReadOnlyBoard } from './store'
 import { reloadDocs, usesSupabase } from './supabase'
 import { ShareDialog } from './components/ShareDialog'
-import { AssignedToMe } from './components/AssignedToMe'
+import { HomeDashboard } from './components/HomeDashboard'
 
 const VIEWS: { kind: ViewKind; name: string; icon: ReactNode }[] = [
   { kind: 'board', name: '看板', icon: <SquareKanban size={15} /> },
@@ -197,7 +198,9 @@ export default function App({ account }: { account: Account | null }) {
 
   const board = boardId ? state.boards[boardId] : undefined
   const isSplit = !!board && board.id === state.focusBoardId
-  const folio = folioUrl(state.extensions)
+  const phone = usePhone()
+  // Folio is a whole notebook app; on a phone it's too cramped inside Mothership, so the tab isn't offered there.
+  const folio = phone ? null : folioUrl(state.extensions)
   // Needs the self-hosted site's Supabase sign-in: the phone sends the calendar there (supabase/company-calendar.sql).
   const companyOn = !!account && usesSupabase() && extensionsOf(state.extensions).companyCalendar.enabled
   const showCompany = ext === 'companyCalendar' && companyOn
@@ -276,14 +279,21 @@ export default function App({ account }: { account: Account | null }) {
             )}
         </nav>
         {board && !showExt && (
-          <select className="board-switch" value={board.id} onChange={(e) => setBoardId(e.target.value)} title="切換看板">
-            <option value={state.focusBoardId}>雙層模式</option>
-            {state.boardOrder.map((id) => (
-              <option key={id} value={id}>
-                {state.boards[id].title}
-              </option>
-            ))}
-          </select>
+          // On a phone only the board's first character shows; tapping it opens the list with the full names.
+          <label className="board-switch-wrap" title={`切換看板（目前：${isSplit ? '雙層模式' : board.title}）`}>
+            <span className="board-switch-short" aria-hidden="true">
+              {isSplit ? '雙' : shortName(board.title)}
+              <ChevronDown size={12} />
+            </span>
+            <select className="board-switch" value={board.id} onChange={(e) => setBoardId(e.target.value)} aria-label="切換看板">
+              <option value={state.focusBoardId}>雙層模式</option>
+              {state.boardOrder.map((id) => (
+                <option key={id} value={id}>
+                  {state.boards[id].title}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         <span className="spacer" />
         {showExt && (
@@ -345,6 +355,7 @@ export default function App({ account }: { account: Account | null }) {
           onTrash={() => setTrashOpen(true)}
           onOpenCard={setOpenCardId}
           synced={sync.status !== 'local'}
+          companyOn={companyOn}
         />
       ) : (
         <main className="board-page">
@@ -516,6 +527,7 @@ function Home({
   onTrash,
   onOpenCard,
   synced,
+  companyOn,
 }: {
   state: ReturnType<typeof useAppStore>[0]
   dispatch: (a: Action) => void
@@ -524,6 +536,7 @@ function Home({
   onTrash: () => void
   onOpenCard: (id: ID) => void
   synced: boolean
+  companyOn: boolean
 }) {
   const [title, setTitle] = useState('')
   const [template, setTemplate] = useState(0)
@@ -591,7 +604,7 @@ function Home({
           </span>
         </button>
       </div>
-      <AssignedToMe state={state} openCard={onOpenCard} />
+      <HomeDashboard state={state} dispatch={dispatch} openCard={onOpenCard} openBoard={onOpen} companyOn={companyOn} />
       <h2 className="section-title">
         你的看板 <span className="section-count">{state.boardOrder.length}</span>
       </h2>
@@ -955,4 +968,23 @@ function SyncBadge({ status, error }: { status: SyncStatus; error: string }) {
       <span className="btn-label">{SYNC_LABELS[status]}</span>
     </span>
   )
+}
+
+/** Whether the screen is phone-sized (the same width where the top bar drops its labels). */
+function usePhone() {
+  const query = '(max-width: 720px)'
+  const [phone, setPhone] = useState(() => typeof matchMedia === 'function' && matchMedia(query).matches)
+  useEffect(() => {
+    const mq = matchMedia(query)
+    const on = () => setPhone(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return phone
+}
+
+/** One character for a board on a phone: its first letter (2026 年度專案 → 年), or its first character. */
+function shortName(title: string): string {
+  const t = title.trim()
+  return t.match(/\p{L}/u)?.[0] ?? (Array.from(t)[0] || '板')
 }

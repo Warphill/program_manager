@@ -235,6 +235,8 @@ export interface AppState {
   tabs?: { order: TabId[]; hidden: TabId[] }
   /** The view tabs inside a board (看板, 表格, …): their order, and which ones are hidden (看板 never is). */
   views?: { order: ViewKind[]; hidden: ViewKind[] }
+  /** The home page panels: their order (dragged by the person), and which ones are folded. */
+  home?: { order: string[]; collapsed: string[] }
   /** Shared cards already moved up to 進行中 on their start date for this user (card id → that start date). */
   sharedStarted?: Record<ID, string>
   /** Shared cards assigned to this user on their own calendar: what was last written there (card id → hash). */

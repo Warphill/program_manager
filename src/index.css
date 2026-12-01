@@ -2182,6 +2182,23 @@ input.full {
 .link-btn.armed {
   color: var(--danger);
 }
+.board-switch-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+.board-switch-short {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  padding: 0 8px 0 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-weight: 700;
+}
 .board-switch {
   min-width: 0;
   max-width: 40vw;
@@ -2194,9 +2211,18 @@ input.full {
     gap: 6px;
     padding-inline: 12px;
   }
-  /* In 雙層模式 the highlighted 雙層模式 button already says where you are; the picker only crowded the bar. */
-  .split-mode .board-switch {
-    display: none;
+  /* The board picker shrinks to the board's first character; the real select lies over it, invisible, so a
+     tap opens the phone's own list with the full names. */
+  .board-switch-short {
+    display: inline-flex;
+  }
+  .board-switch-wrap .board-switch {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    opacity: 0;
+    font-size: 16px; /* iOS zooms in on smaller text in a select */
   }
   .brand-text,
   .btn-label {

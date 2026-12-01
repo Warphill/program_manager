@@ -184,7 +184,7 @@ export function AppearancePanel({ state, dispatch, onClose, userId, calendar, on
                   icon={<NotebookPen size={16} />}
                   color="#af52de"
                   label="Folio 筆記"
-                  hint="在這裡直接打開你的 Folio 筆記"
+                  hint="在這裡直接打開你的 Folio 筆記（電腦和平板）"
                   value={extensionsOf(state.extensions).folio.enabled ? '開' : '關'}
                   onClick={() => setPage('folio')}
                 />
@@ -526,7 +526,7 @@ function OrderList<T extends string>({
 function TabsSettings({ state, dispatch, userId }: { state: AppState; dispatch: (a: Action) => void; userId?: string }) {
   // Folio and the company calendar show only once they are set up on their own pages.
   const notReady: Partial<Record<TabId, string>> = {
-    folio: folioUrl(state.extensions) ? undefined : '還沒打開：到「Folio 筆記」填好網址後才會出現',
+    folio: folioUrl(state.extensions) ? '手機上不顯示' : '還沒打開：到「Folio 筆記」填好網址後才會出現（手機上不顯示）',
     company: userId && extensionsOf(state.extensions).companyCalendar.enabled ? undefined : '還沒打開：到「公司行事曆」打開後才會出現',
   }
   return (

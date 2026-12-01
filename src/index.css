@@ -4680,3 +4680,8 @@ a.top-btn {
 .home-boards-title svg {
   color: var(--muted);
 }
+
+.list-done-older {
+  margin: 4px 6px 2px;
+  text-align: center;
+}

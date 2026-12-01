@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AppState, Card, Filter, ID } from './types'
 import type { Action } from './store'
-import { isSharedCard, matchesFilter, projectOfList } from './store'
+import { doneDate, isSharedCard, matchesFilter, projectOfList, today } from './store'
 
 /** `height` is the dragged card's height, so its placeholder takes exactly its room. */
 /** `from`: the list the card was picked up from. */
@@ -77,11 +77,28 @@ export function visibleCards(state: AppState, listId: ID, filter: Filter): Card[
 }
 
 export function doneCards(state: AppState, listId: ID, filter: Filter): Card[] {
+  return allDone(state, listId, filter).filter(shownThisYear(state, listId))
+}
+
+/** Done cards of a top list finished before this year: kept (年度回顧 still counts them) but no longer listed. */
+export function olderDoneCount(state: AppState, listId: ID, filter: Filter): number {
+  const shown = shownThisYear(state, listId)
+  return allDone(state, listId, filter).filter((c) => !shown(c)).length
+}
+
+function allDone(state: AppState, listId: ID, filter: Filter): Card[] {
   const up = pinnedIds(state)
   const own = state.lists[listId].cardIds
     .map((id) => state.cards[id])
     .filter((c) => !c.archived && c.completed && !up.has(c.id) && matchesFilter(c, filter))
   return [...own, ...pinned(state, listId).map((p) => p.card).filter((c) => c.completed && matchesFilter(c, filter))]
+}
+
+/** The top lists (雙層模式) start each year with an empty 已完成 pile; project lists keep every done card. */
+function shownThisYear(state: AppState, listId: ID): (c: Card) => boolean {
+  if (!state.boards[state.focusBoardId]?.listIds.includes(listId)) return () => true
+  const year = today().slice(0, 4)
+  return (c) => doneDate(c).date.slice(0, 4) >= year
 }
 
 /** Drop the dragged card at the current drop target, mapping the visible index back to the full list. */

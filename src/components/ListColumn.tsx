@@ -5,7 +5,7 @@ import { AlignLeft, Check, ChevronDown, ChevronRight, Ellipsis, MessageSquare, P
 import type { AppState, Card, Filter, ID, List } from '../types'
 import type { Action } from '../store'
 import { cardBoard, isSharedCard } from '../store'
-import { doneCards, dropCard, visibleCards } from '../dnd'
+import { doneCards, dropCard, olderDoneCount, visibleCards } from '../dnd'
 import type { Dnd } from '../dnd'
 import { LIST_COLORS, softPreview } from '../theme'
 import { AddForm, Avatar, DueBadge, InlineEdit, LabelChip } from './common'
@@ -31,6 +31,7 @@ export function ListColumn({ state, list, boardId, filter, dnd, dispatch, openCa
   const { drag, setDrag, dropTarget, setDropTarget, endDrag, landed } = dnd
   const cards = visibleCards(state, list.id, filter)
   const done = doneCards(state, list.id, filter)
+  const older = olderDoneCount(state, list.id, filter)
   const [showDone, setShowDone] = useState(false)
   const doneRef = useRef<HTMLDivElement>(null)
   // Opening the done pile brings it into view within the list's own scroll.
@@ -169,6 +170,7 @@ export function ListColumn({ state, list, boardId, filter, dnd, dispatch, openCa
                     onDragOver={() => {}}
                   />
                 ))}
+                {older > 0 && <p className="muted small list-done-older">去年以前完成的 {older} 張收在「年度回顧」</p>}
               </div>
             )}
           </div>

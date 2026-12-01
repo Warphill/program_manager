@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import { Activity, AlarmClock, Building2, ChevronDown, ChevronRight, FileText, GripVertical, History, Inbox, Plus, Rows2, UserRound, Users } from 'lucide-react'
 import type { AppState, Card, CardAttachment, ID } from '../types'
 import type { Action } from '../store'
-import { addDays, assignedCards, cardBoard, doneDate, formatDate, isSharedCard, today, uid } from '../store'
+import { addDays, assignedCards, boardCards, cardBoard, doneDate, formatDate, isSharedCard, today, uid, emptyFilter } from '../store'
+import { visibleCards } from '../dnd'
 import { useMembersContext, useProjectsContext } from '../projects'
 import { loadCompanyCalendar } from '../companyCalendar'
 import { eventsByDay } from '../companyEvents'
@@ -167,7 +168,7 @@ function Panel({
 function SplitPanel({ state, open }: { state: AppState; open: () => void }) {
   const lists = state.boards[state.focusBoardId].listIds.map((id) => {
     const l = state.lists[id]
-    return { id, title: l.title, color: l.color, count: l.cardIds.filter((c) => !state.cards[c]?.archived && !state.cards[c]?.completed).length }
+    return { id, title: l.title, color: l.color, count: visibleCards(state, id, emptyFilter).length }
   })
   const total = lists.reduce((n, l) => n + l.count, 0)
   return (
@@ -350,10 +351,7 @@ function ProjectsPanel({ state, me, openBoard }: { state: AppState; me: ID | nul
   return (
     <Panel icon={<Users size={16} />} title="共用專案" count={shared.length}>
       {shared.map((b) => {
-        const cards = b.listIds
-          .flatMap((l) => state.lists[l]?.cardIds ?? [])
-          .map((id) => state.cards[id])
-          .filter((c) => c && !c.archived)
+        const cards = boardCards(state, b.id)
         const done = cards.filter((c) => c.completed).length
         const late = cards.filter((c) => !c.completed && c.dueDate && c.dueDate < t).length
         const pct = cards.length ? Math.round((done / cards.length) * 100) : 0

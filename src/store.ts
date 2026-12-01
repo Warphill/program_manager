@@ -202,6 +202,7 @@ export type Action =
   | { type: 'setTheme'; patch: Partial<Theme> }
   | { type: 'setTabs'; tabs: NonNullable<AppState['tabs']> }
   | { type: 'setViews'; views: NonNullable<AppState['views']> }
+  | { type: 'setHome'; home: NonNullable<AppState['home']> }
   | { type: 'setExtension'; kind: ExtensionKind; patch: Partial<Extensions[ExtensionKind]> }
   | { type: 'addMember'; name: string; color: string }
   | { type: 'updateMember'; memberId: ID; patch: Partial<Member> }
@@ -597,6 +598,8 @@ function baseReducer(s: AppState, a: Action): AppState {
       return { ...s, automation: { startToDoing: a.startToDoing, since: a.startToDoing ? today() : (s.automation?.since ?? today()) } }
     case 'setTabs':
       return { ...s, tabs: a.tabs }
+    case 'setHome':
+      return { ...s, home: a.home }
     case 'setViews':
       return { ...s, views: { ...a.views, hidden: a.views.hidden.filter((v) => v !== 'board') } }
     case 'setExtension': {

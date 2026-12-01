@@ -48,6 +48,7 @@ export function toDocs(s: AppState): Record<string, Body> {
       assignedSeen: s.assignedSeen?.slice(-500),
       tabs: s.tabs,
       views: s.views,
+      home: s.home,
       sharedStarted: s.sharedStarted && Object.fromEntries(Object.entries(s.sharedStarted).filter(([id]) => s.cards[id])),
       assignedNew: s.assignedNew?.filter((id) => s.cards[id]),
       sharedCalHash: s.sharedCalHash,

@@ -3266,142 +3266,7 @@ input.full {
   border-left-color: var(--danger);
 }
 
-/* ---------- home shortcuts (雙層模式 / 年度回顧) ---------- */
-.shortcuts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 28px;
-}
-.shortcut {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 14px 16px;
-  text-align: left;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--sc) 22%, var(--border));
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s,
-    border-color 0.15s;
-}
-.split-shortcut {
-  --sc: var(--accent);
-}
-.review-shortcut {
-  --sc: #34c759;
-}
-.shortcut:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-  border-color: color-mix(in srgb, var(--sc) 45%, var(--border));
-}
-.shortcut:active {
-  transform: scale(0.99);
-}
-.shortcut-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.02em;
-}
-.shortcut-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: 11px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--sc), color-mix(in srgb, var(--sc) 60%, #000));
-  box-shadow: 0 6px 14px -6px var(--sc);
-}
-.shortcut-lists {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.shortcut-list {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.85em;
-  min-width: 0;
-}
-.shortcut-list i {
-  width: 4px;
-  height: 14px;
-  border-radius: 2px;
-  flex-shrink: 0;
-  background: var(--c);
-}
-.shortcut-list span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted);
-}
-.shortcut-list b {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-.shortcut-bars {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  align-items: end;
-  gap: 3px;
-  height: 52px;
-}
-.shortcut-bars span {
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-}
-.shortcut-bars i {
-  display: block;
-  width: 100%;
-  border-radius: 3px 3px 1px 1px;
-  background: color-mix(in srgb, var(--sc) 55%, var(--surface));
-}
-.shortcut-bars span.now i {
-  background: var(--sc);
-}
-.shortcut-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: auto;
-  font-size: max(12px, 0.82em);
-  font-weight: 600;
-  color: color-mix(in srgb, var(--sc) 80%, var(--text));
-}
 @media (max-width: 720px) {
-  .shortcuts {
-    gap: 10px;
-    margin-bottom: 22px;
-  }
-  .shortcut {
-    padding: 12px;
-    gap: 10px;
-  }
-  .shortcut-head {
-    gap: 8px;
-    font-size: 0.95em;
-  }
-  .shortcut-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 10px;
-  }
   .board-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -3682,7 +3547,6 @@ input.full {
 [data-panels='clear'] .alien-hero,
 [data-panels='clear'] .alien-stage-card,
 [data-panels='clear'] .alien-stage,
-[data-panels='clear'] .shortcut,
 [data-panels='clear'] .home-panel,
 [data-panels='clear'] .board-tile.add {
   background: transparent;
@@ -3690,15 +3554,13 @@ input.full {
 }
 [data-panels='clear'] .alien-hero,
 [data-panels='clear'] .alien-stage-card,
-[data-panels='clear'] .home-panel,
-[data-panels='clear'] .shortcut {
+[data-panels='clear'] .home-panel {
   border: 1px solid var(--border);
 }
 
 /* 設定 › 版面 › 首頁面板「玻璃」: frosted, half-see-through panels with a lit top edge, floating on the page. */
 [data-panels='glass'] .alien-hero,
 [data-panels='glass'] .alien-stage-card,
-[data-panels='glass'] .shortcut,
 [data-panels='glass'] .home-panel,
 [data-panels='glass'] .board-tile.add {
   --glass-edge: rgba(255, 255, 255, 0.7);
@@ -3714,7 +3576,6 @@ input.full {
 }
 :root[data-theme='dark'][data-panels='glass'] .alien-hero,
 :root[data-theme='dark'][data-panels='glass'] .alien-stage-card,
-:root[data-theme='dark'][data-panels='glass'] .shortcut,
 :root[data-theme='dark'][data-panels='glass'] .home-panel,
 :root[data-theme='dark'][data-panels='glass'] .board-tile.add {
   --glass-edge: rgba(255, 255, 255, 0.16);
@@ -3725,7 +3586,6 @@ input.full {
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light'])[data-panels='glass'] .alien-hero,
   :root:not([data-theme='light'])[data-panels='glass'] .alien-stage-card,
-  :root:not([data-theme='light'])[data-panels='glass'] .shortcut,
   :root:not([data-theme='light'])[data-panels='glass'] .home-panel,
   :root:not([data-theme='light'])[data-panels='glass'] .board-tile.add {
     --glass-edge: rgba(255, 255, 255, 0.16);
@@ -4526,10 +4386,14 @@ a.top-btn {
 
 /* ---------- home page panels (HomeDashboard) ---------- */
 .home-panels {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 14px;
-  margin: 18px 0 6px;
+  /* Masonry: panels of different heights stack in two columns without gaps under the short ones. */
+  columns: 2 340px;
+  column-gap: 14px;
+  margin: 18px 0 0;
+}
+.home-panels > .home-panel {
+  break-inside: avoid;
+  margin-bottom: 14px;
 }
 .home-panel {
   min-width: 0;
@@ -4538,9 +4402,6 @@ a.top-btn {
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
-}
-.home-panel.wide {
-  grid-column: 1 / -1;
 }
 .home-panel-title {
   display: flex;
@@ -4725,4 +4586,97 @@ a.top-btn {
 .home-file-more {
   display: block;
   margin: 6px auto 4px;
+}
+
+/* 雙層模式 and 年度回顧 as home panels */
+.home-split {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.home-split-list {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  color: var(--text);
+}
+.home-split-list:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.home-split-list i {
+  width: 4px;
+  height: 16px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--c);
+}
+.home-split-list span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-split-list b {
+  font-variant-numeric: tabular-nums;
+}
+.home-bars {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  height: 78px;
+  padding: 4px 4px 0;
+}
+.home-bars span {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+}
+.home-bars i {
+  display: block;
+  border-radius: 3px 3px 1px 1px;
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface));
+}
+.home-bars small {
+  text-align: center;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--muted);
+}
+.home-bars span.now i {
+  background: var(--accent);
+}
+.home-bars span.now small {
+  color: var(--accent);
+  font-weight: 700;
+}
+.home-panel-more {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 8px 4px;
+  border-top: 1px solid var(--border);
+  font-size: max(12px, 0.85em);
+  font-weight: 600;
+  color: var(--accent);
+  text-align: right;
+}
+.home-panel-more:hover {
+  text-decoration: underline;
+}
+.home-boards-title {
+  margin-top: 18px;
+}
+.home-boards-title svg {
+  color: var(--muted);
 }

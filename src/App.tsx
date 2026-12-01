@@ -5,7 +5,6 @@ import {
   Building2,
   ChartColumn,
   ChartGantt,
-  ChevronRight,
   ChevronDown,
   ExternalLink,
   CalendarDays,
@@ -19,6 +18,7 @@ import {
   NotebookPen,
   RefreshCw,
   Image,
+  LayoutGrid,
   Plus,
   Rows2,
   Search,
@@ -34,7 +34,7 @@ import {
 } from 'lucide-react'
 import type { Board, BoardBackground, ExtensionKind, Filter, ID, ViewKind } from './types'
 import { datedCards } from './views/companyCards'
-import { BOARD_TEMPLATES, LABEL_COLORS, assignedCards, cardBoard, unreadAssigned, doneDate, emptyFilter, useAppStore } from './store'
+import { BOARD_TEMPLATES, LABEL_COLORS, assignedCards, cardBoard, unreadAssigned, emptyFilter, useAppStore } from './store'
 import type { Action } from './store'
 import { BACKGROUND_PRESETS, backgroundCss, defaultBackground, labelStyle, themeVars } from './theme'
 import { Avatar, BrandMark, InlineEdit } from './components/common'
@@ -543,20 +543,6 @@ function Home({
   const [nextYear] = useState(() => new Date().getFullYear() + 1)
   const [bg, setBg] = useState<BoardBackground>({ ...defaultBackground('#000'), ...BACKGROUND_PRESETS[0].bg })
   const [newOpen, setNewOpen] = useState(false)
-  const focusLists = state.boards[state.focusBoardId].listIds.map((id) => {
-    const l = state.lists[id]
-    return { id, title: l.title, color: l.color, count: l.cardIds.filter((c) => !state.cards[c].archived && !state.cards[c].completed).length }
-  })
-  const focusTotal = focusLists.reduce((n, l) => n + l.count, 0)
-  const thisYear = String(nextYear - 1)
-  const [thisMonth] = useState(() => new Date().getMonth())
-  const monthly = Array.from({ length: 12 }, () => 0)
-  for (const c of Object.values(state.cards)) {
-    if (!c.completed) continue
-    const d = doneDate(c).date
-    if (d.startsWith(thisYear)) monthly[Number(d.slice(5, 7)) - 1]++
-  }
-  const monthlyPeak = Math.max(...monthly)
   const [greeting] = useState(() => {
     const hour = new Date().getHours()
     return hour < 12 ? '早安' : hour < 18 ? '午安' : '晚安'
@@ -564,49 +550,9 @@ function Home({
   return (
     <main className="home">
       <AlienHero state={state} dispatch={dispatch} greeting={greeting} />
-      <div className="shortcuts">
-        <button className="shortcut split-shortcut" onClick={() => onOpen(state.focusBoardId)}>
-          <span className="shortcut-head">
-            <span className="shortcut-icon">
-              <Rows2 size={18} />
-            </span>
-            <strong>雙層模式</strong>
-          </span>
-          <span className="shortcut-lists">
-            {focusLists.map((l) => (
-              <span key={l.id} className="shortcut-list" style={{ '--c': l.color ?? 'var(--accent)' } as React.CSSProperties}>
-                <i />
-                <span>{l.title}</span>
-                <b>{l.count}</b>
-              </span>
-            ))}
-          </span>
-          <span className="shortcut-foot">
-            {focusTotal} 張焦點卡片 <ChevronRight size={14} />
-          </span>
-        </button>
-        <button className="shortcut review-shortcut" onClick={onReview}>
-          <span className="shortcut-head">
-            <span className="shortcut-icon">
-              <History size={18} />
-            </span>
-            <strong>年度回顧</strong>
-          </span>
-          <span className="shortcut-bars" aria-hidden="true">
-            {monthly.map((n, i) => (
-              <span key={i} className={i === thisMonth ? 'now' : ''}>
-                <i style={{ height: `${monthlyPeak ? Math.max(8, (n / monthlyPeak) * 100) : 8}%`, opacity: n ? 1 : 0.35 }} />
-              </span>
-            ))}
-          </span>
-          <span className="shortcut-foot">
-            今年完成 {monthly.reduce((a, b) => a + b, 0)} 張 <ChevronRight size={14} />
-          </span>
-        </button>
-      </div>
-      <HomeDashboard state={state} dispatch={dispatch} openCard={onOpenCard} openBoard={onOpen} companyOn={companyOn} />
-      <h2 className="section-title">
-        你的看板 <span className="section-count">{state.boardOrder.length}</span>
+      <HomeDashboard state={state} dispatch={dispatch} openCard={onOpenCard} openBoard={onOpen} openReview={onReview} companyOn={companyOn} />
+      <h2 className="section-title home-boards-title">
+        <LayoutGrid size={17} /> 你的看板 <span className="section-count">{state.boardOrder.length}</span>
       </h2>
       <div className="board-grid">
         {state.boardOrder.map((id) => {

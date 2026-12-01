@@ -64,7 +64,7 @@ import type { Members } from './projects'
 import { isReadOnlyBoard } from './store'
 import { reloadDocs, usesSupabase } from './supabase'
 import { ShareDialog } from './components/ShareDialog'
-import { AssignedToMe } from './components/AssignedToMe'
+import { HomeDashboard } from './components/HomeDashboard'
 
 const VIEWS: { kind: ViewKind; name: string; icon: ReactNode }[] = [
   { kind: 'board', name: '看板', icon: <SquareKanban size={15} /> },
@@ -355,6 +355,7 @@ export default function App({ account }: { account: Account | null }) {
           onTrash={() => setTrashOpen(true)}
           onOpenCard={setOpenCardId}
           synced={sync.status !== 'local'}
+          companyOn={companyOn}
         />
       ) : (
         <main className="board-page">
@@ -526,6 +527,7 @@ function Home({
   onTrash,
   onOpenCard,
   synced,
+  companyOn,
 }: {
   state: ReturnType<typeof useAppStore>[0]
   dispatch: (a: Action) => void
@@ -534,6 +536,7 @@ function Home({
   onTrash: () => void
   onOpenCard: (id: ID) => void
   synced: boolean
+  companyOn: boolean
 }) {
   const [title, setTitle] = useState('')
   const [template, setTemplate] = useState(0)
@@ -601,7 +604,7 @@ function Home({
           </span>
         </button>
       </div>
-      <AssignedToMe state={state} openCard={onOpenCard} />
+      <HomeDashboard state={state} dispatch={dispatch} openCard={onOpenCard} openBoard={onOpen} companyOn={companyOn} />
       <h2 className="section-title">
         你的看板 <span className="section-count">{state.boardOrder.length}</span>
       </h2>

@@ -215,7 +215,8 @@ export type Action =
   | { type: 'setListColor'; listId: ID; color: string | null }
   | { type: 'deleteList'; boardId: ID; listId: ID }
   | { type: 'moveList'; listId: ID; toBoardId: ID; toIndex: number }
-  | { type: 'addCard'; listId: ID; title: string }
+  /** `id` and `patch`: a card made from something else (a Grabit file), opened right after. */
+  | { type: 'addCard'; listId: ID; title: string; id?: ID; patch?: Partial<Card> }
   | { type: 'updateCard'; cardId: ID; patch: Partial<Card> }
   | { type: 'moveCard'; cardId: ID; toListId: ID; toIndex: number }
   | { type: 'deleteCard'; cardId: ID }
@@ -467,7 +468,7 @@ function baseReducer(s: AppState, a: Action): AppState {
     }
     case 'addCard': {
       const project = projectOf(s, a.listId)
-      const card = newCard(a.listId, a.title, { homeBoardId: project, homeListId: project ? a.listId : null })
+      const card = newCard(a.listId, a.title, { ...a.patch, ...(a.id ? { id: a.id } : {}), homeBoardId: project, homeListId: project ? a.listId : null })
       const list = s.lists[a.listId]
       return log(
         {

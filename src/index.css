@@ -3683,12 +3683,14 @@ input.full {
 [data-panels='clear'] .alien-stage-card,
 [data-panels='clear'] .alien-stage,
 [data-panels='clear'] .shortcut,
+[data-panels='clear'] .home-panel,
 [data-panels='clear'] .board-tile.add {
   background: transparent;
   box-shadow: none;
 }
 [data-panels='clear'] .alien-hero,
 [data-panels='clear'] .alien-stage-card,
+[data-panels='clear'] .home-panel,
 [data-panels='clear'] .shortcut {
   border: 1px solid var(--border);
 }
@@ -3697,6 +3699,7 @@ input.full {
 [data-panels='glass'] .alien-hero,
 [data-panels='glass'] .alien-stage-card,
 [data-panels='glass'] .shortcut,
+[data-panels='glass'] .home-panel,
 [data-panels='glass'] .board-tile.add {
   --glass-edge: rgba(255, 255, 255, 0.7);
   background: color-mix(in srgb, var(--surface) 55%, transparent);
@@ -3712,6 +3715,7 @@ input.full {
 :root[data-theme='dark'][data-panels='glass'] .alien-hero,
 :root[data-theme='dark'][data-panels='glass'] .alien-stage-card,
 :root[data-theme='dark'][data-panels='glass'] .shortcut,
+:root[data-theme='dark'][data-panels='glass'] .home-panel,
 :root[data-theme='dark'][data-panels='glass'] .board-tile.add {
   --glass-edge: rgba(255, 255, 255, 0.16);
   box-shadow:
@@ -3722,6 +3726,7 @@ input.full {
   :root:not([data-theme='light'])[data-panels='glass'] .alien-hero,
   :root:not([data-theme='light'])[data-panels='glass'] .alien-stage-card,
   :root:not([data-theme='light'])[data-panels='glass'] .shortcut,
+  :root:not([data-theme='light'])[data-panels='glass'] .home-panel,
   :root:not([data-theme='light'])[data-panels='glass'] .board-tile.add {
     --glass-edge: rgba(255, 255, 255, 0.16);
     box-shadow:
@@ -4517,4 +4522,131 @@ a.top-btn {
 .tab-order-locked {
   width: 74px;
   text-align: right;
+}
+
+/* ---------- home page panels (HomeDashboard) ---------- */
+.home-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+  margin: 18px 0 6px;
+}
+.home-panel {
+  min-width: 0;
+  padding: 14px 14px 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.home-panel.wide {
+  grid-column: 1 / -1;
+}
+.home-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  font-size: 1em;
+}
+.home-group + .home-group {
+  margin-top: 8px;
+}
+.home-group-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 2px 2px;
+  font-size: max(12px, 0.78em);
+  font-weight: 600;
+  color: var(--muted);
+}
+.home-group.overdue .home-group-title {
+  color: var(--danger, #e5484d);
+}
+.home-row,
+.home-file,
+.home-event,
+.home-project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  color: var(--text);
+}
+.home-row:hover,
+.home-project:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.home-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.home-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.home-row-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: max(12px, 0.8em);
+  color: var(--muted);
+}
+.home-date {
+  flex-shrink: 0;
+  font-size: max(12px, 0.82em);
+  color: var(--muted);
+}
+.home-date.overdue,
+.home-late {
+  color: var(--danger, #e5484d);
+  font-weight: 600;
+}
+.home-date.today {
+  color: var(--accent);
+  font-weight: 600;
+}
+.home-event-time {
+  flex-shrink: 0;
+  width: 92px;
+  font-size: 0.88em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-weight: 600;
+}
+.home-progress {
+  display: block;
+  height: 6px;
+  margin: 4px 0 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  overflow: hidden;
+}
+.home-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.home-feed {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.home-feed-row {
+  margin: 4px 8px;
+  font-size: 0.9em;
+  line-height: 1.45;
+}
+.home-file .btn {
+  flex-shrink: 0;
 }

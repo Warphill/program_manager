@@ -1,5 +1,5 @@
-# Deploys the calendar sync function (supabase/functions/calendar) to the Supabase project in
-# .env.production, and hands it the calendar sign-in settings stored as repository secrets.
+# Deploys the calendar sync function (supabase/functions/calendar) to the Supabase project in the
+# VITE_SUPABASE_URL repository variable (or .env.production), and hands it the calendar sign-in settings stored as repository secrets.
 # One-time setup: DEPLOY.md「連接行事曆」. Without SUPABASE_ACCESS_TOKEN this workflow does nothing.
 name: Deploy calendar function
 
@@ -32,7 +32,10 @@ jobs:
             echo "SUPABASE_ACCESS_TOKEN secret not set; see DEPLOY.md「連接行事曆」. Skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-          ref=$(grep '^VITE_SUPABASE_URL=' .env.production | sed -E 's#.*https://([^.]+)\..*#\1#')
+          # A fork points at its own Supabase through the VITE_SUPABASE_URL repository variable (see setup.html step 7).
+          url="${{ vars.VITE_SUPABASE_URL }}"
+          if [ -z "$url" ]; then url=$(grep '^VITE_SUPABASE_URL=' .env.production | cut -d= -f2-); fi
+          ref=$(echo "$url" | sed -E 's#.*https://([^.]+)\..*#\1#')
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - uses: supabase/setup-cli@v1
         if: steps.check.outputs.skip != 'true'

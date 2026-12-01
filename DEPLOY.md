@@ -79,6 +79,21 @@ VITE_SUPABASE_ANON_KEY=eyJ...
 
 忘記密碼時，在登入畫面選「Email 連結」，收信點連結就能登入。
 
+## 要跑哪些 SQL、照什麼順序
+
+都在 Supabase → **SQL Editor** → **New query** 貼上 → **Run**。用到哪個功能才跑哪一段：
+
+| 順序 | 檔案 | 什麼時候要 |
+|---|---|---|
+| 1 | [`supabase/schema.sql`](supabase/schema.sql) | 一定要，而且要第一個跑 |
+| 2 | [`supabase/shared.sql`](supabase/shared.sql) | 和同事共用看板 |
+| 3 | [`supabase/company-calendar.sql`](supabase/company-calendar.sql) | 上方的「公司行事曆」分頁 |
+| 4 | [`supabase/inbox.sql`](supabase/inbox.sql) | 連接 Beamup |
+| 5 | [`supabase/grabit.sql`](supabase/grabit.sql) | 卡片附件從 Grabit 選檔案 |
+| 6 | [`supabase/calendar.sql`](supabase/calendar.sql)，再 [`supabase/calendar-cron.sql`](supabase/calendar-cron.sql) | 行事曆同步（見下面「連接行事曆」） |
+
+`schema.sql` 一定要最先跑；其他都在它之後，彼此沒有先後（只有 `calendar-cron.sql` 要在 `calendar.sql` 之後）。每一段都可以重複執行，不會動到資料，所以每次更新到新版後，把跑過的都再跑一次最保險。
+
 ## 共用專案（和同事一起用同一個看板）
 
 同一個網站上註冊的人，可以把看板轉成「共用專案」，邀請別人加入、一起編輯、互相指派卡片。每個人其他的看板還是只有自己看得到。
@@ -96,7 +111,10 @@ VITE_SUPABASE_ANON_KEY=eyJ...
 
 注意：
 
-- 共用專案的卡片不能拖進個人的上方清單（待辦／進行中／急件），也不會同步到任何人的行事曆。
+- 共用專案的卡片可以拖到自己雙層模式上方的清單（待辦／進行中／急件），也可以拉回下方的專案；同事那邊照樣在專案裡。
+- 指派給你的卡片會自己出現在上方「待辦」，開始日一到移到「進行中」；新指派的有紅點，雙層模式按鈕上顯示數字。
+- 指派給你的卡片會寫進**你自己**連接的行事曆（只從 App 寫過去）；沒指派給你的共用卡片不會寫進你的行事曆。
+- 只剩你一個人的共用專案，可以在「共用與成員」轉回個人看板。
 - 邀請連結只會顯示一次，拿到的人都能加入，所以只傳給要邀請的人；用不到了可以在同一個視窗「撤銷」。
 - 只有登入同一個網站（同一個 Supabase）的人才能共用。各自架一套的人彼此看不到。
 - 備份匯入、重設成範例資料都不會動到共用專案。
@@ -241,7 +259,7 @@ Mothership 不用開著：做完下面「不開 App 也同步」後，最多 5 �
 適合公司行事曆在公司網路裡面（例如要 VPN 的 Exchange），Mothership 的雲端連不進去、但 iPhone 看得到的情況。iPhone 用「捷徑」每天定時把接下來的行程（最多 300 筆）送到 Mothership，上方「公司行事曆」分頁用月曆顯示，可以切換上下個月。已經過去的行程會保留 62 天，所以月初的行程也看得到（從執行新版 SQL 之後開始累積）。只顯示，不會寫回公司行事曆，也不會變成卡片。
 
 1. Supabase → **SQL Editor** → **New query**，貼上 [`supabase/company-calendar.sql`](supabase/company-calendar.sql) 全部內容 → **Run**（只要做一次；之後這個檔案有更新時再跑一次）。
-2. Mothership → **設定 → 擴充分頁 → 公司行事曆**：打開開關 →「開始設定」。在電腦上看這一頁時，用 iPhone 相機掃頁面上的 QR code，會在手機上打開同一頁；接著複製連接碼 → 按「安裝捷徑」→「加入捷徑」並貼上連接碼 → 試跑一次 → 勾選哪幾個是公司的行事曆 → 設定每天自動執行。
+2. Mothership → **設定 → 上方的分頁 → 公司行事曆**：打開開關 →「開始設定」。在電腦上看這一頁時，用 iPhone 相機掃頁面上的 QR code，會在手機上打開同一頁；接著複製連接碼 → 按「安裝捷徑」→「加入捷徑」並貼上連接碼 → 試跑一次 → 勾選哪幾個是公司的行事曆 → 設定每天自動執行。
 
 「安裝捷徑」下載的是已簽名的 `public/company-calendar-signed.shortcut`。它由未簽名的 `public/company-calendar.shortcut` 簽名而來；未簽名檔用 `python3 scripts/make_shortcut.py` 依 `.env.production` 的 Supabase 網址產生。檔案裡只有 Supabase 網址和公開的 anon key，沒有任何人的連接碼，可以公開放在網站上。
 
@@ -260,7 +278,7 @@ shortcuts sign --mode anyone --input public/company-calendar.shortcut --output p
 
 1. 在 Supabase 的 SQL Editor 執行 `supabase/grabit.sql`（只要做一次）。
 2. 每個人到 Grabit「個人設定 → 外部連線金鑰（Mothership）」按「產生新金鑰」並複製。
-3. 在 Mothership「設定 → 連接 → Grabit」貼上 Grabit 網址和金鑰，按連接。
+3. 在 Mothership「設定 → 和其他 App 連動 → Grabit」貼上 Grabit 網址和金鑰，按連接。
 4. 打開卡片，在「附件」按「從 Grabit 選取」。點附件會在新分頁開啟檔案（連結 5 分鐘內有效）。
 
 **誰看得到哪些檔案：**

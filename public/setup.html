@@ -103,6 +103,13 @@ figure.wide { margin: 14px 0; }
 .shots.phones { max-width: 600px; }
 @media (max-width: 560px) { .shots.phones { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .shots.phones figcaption { font-size: 13px; padding: 8px 10px 10px; } }
 figure.phone-shot { max-width: 300px; margin: 10px 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+.table-wrap { overflow-x: auto; margin: 10px 0; }
+table.ex { border-collapse: collapse; width: 100%; font-size: 15px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+table.ex th, table.ex td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.ex th { font-size: 14px; color: var(--muted); font-weight: 600; background: var(--code); white-space: nowrap; }
+table.ex tr:last-child td { border-bottom: 0; }
+table.ex code { word-break: normal; overflow-wrap: normal; }
+@media (max-width: 560px) { table.ex { font-size: 14px; } table.ex th, table.ex td { padding: 8px 10px; } }
 figure.phone-shot img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
 figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--muted); line-height: 1.6; }
 figcaption b { color: var(--fg); display: block; font-size: 15px; }
@@ -130,15 +137,15 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
 
 <h2 id="look">先看看長什麼樣</h2>
 <p>Mothership 就像一面貼滿便利貼的白板：每個<b>看板</b>是一個專案，看板裡有好幾欄<b>清單</b>（例如「待辦／進行中／完成」），每張<b>卡片</b>是一件要做的事，可以拖來拖去。下面是範例資料的畫面（點圖可以放大）。</p>
-<figure class="wide"><a href="setup/board.webp" target="_blank" rel="noopener"><img src="setup/board.webp" alt="看板畫面：四欄清單，每欄有幾張彩色卡片" width="1280" height="448" loading="lazy"></a>
+<figure class="wide"><a href="setup/board.webp" target="_blank" rel="noopener"><img src="setup/board.webp" alt="看板畫面：四欄清單，每欄有幾張彩色卡片" width="1280" height="470" loading="lazy"></a>
   <figcaption><b>看板</b>一個專案一個看板。卡片可以加標籤、成員、到期日、勾選清單和留言；拖曳卡片就能換清單、換順序。</figcaption></figure>
 <div class="shots">
   <figure><a href="setup/home.webp" target="_blank" rel="noopener"><img src="setup/home.webp" alt="首頁：問候、像素外星人、雙層模式和年度回顧捷徑、看板列表" width="1280" height="800" loading="lazy"></a>
-    <figcaption><b>首頁</b>今天還有幾件事沒做、你的看板，還有一隻會跟著你完成進度長大的像素外星人。</figcaption></figure>
+    <figcaption><b>首頁</b>今天還有幾件事沒做、同事指派給你的卡片、你的看板，還有一隻會跟著你完成進度長大的像素外星人。</figcaption></figure>
   <figure><a href="setup/split.webp" target="_blank" rel="noopener"><img src="setup/split.webp" alt="雙層模式：上方是待辦、進行中、急件三欄，下方是專案的清單" width="1280" height="800" loading="lazy"></a>
-    <figcaption><b>雙層模式</b>上面是「今天要處理的」，下面是各個專案。把專案裡的卡片拖到上面，就變成你的焦點清單。</figcaption></figure>
-  <figure><a href="setup/card.webp" target="_blank" rel="noopener"><img src="setup/card.webp" alt="卡片內容：標籤、成員、日期、描述、待辦清單、留言" width="1280" height="800" loading="lazy"></a>
-    <figcaption><b>卡片內容</b>點一張卡片就能打開，填日期、描述、待辦清單和留言。</figcaption></figure>
+    <figcaption><b>雙層模式</b>上面是「今天要處理的」，下面是各個專案。把專案裡的卡片拖到上面，就變成你的焦點清單；同事指派給你的卡片也會自己出現在上面。</figcaption></figure>
+  <figure><a href="setup/card.webp" target="_blank" rel="noopener"><img src="setup/card.webp" alt="卡片內容：標籤、成員、日期、描述、待辦清單、從 Grabit 掛上的附件、留言" width="800" height="1140" loading="lazy"></a>
+    <figcaption><b>卡片內容</b>點一張卡片就能打開，填日期、描述、待辦清單和留言，也能掛上 Grabit 收到的檔案當附件。</figcaption></figure>
   <figure><a href="setup/calendar.webp" target="_blank" rel="noopener"><img src="setup/calendar.webp" alt="行事曆：月曆上顯示有日期的卡片" width="1280" height="800" loading="lazy"></a>
     <figcaption><b>行事曆</b>有日期的卡片會排在月曆上，拖到別天就改日期。也能和 Google／iCloud 行事曆同步（進階）。</figcaption></figure>
   <figure><a href="setup/timeline.webp" target="_blank" rel="noopener"><img src="setup/timeline.webp" alt="時間軸：每張卡片是一條橫條，顯示開始到結束" width="1280" height="800" loading="lazy"></a>
@@ -146,7 +153,13 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
   <figure><a href="setup/dashboard.webp" target="_blank" rel="noopener"><img src="setup/dashboard.webp" alt="儀表板：完成率、快到期、各清單和標籤的統計" width="1280" height="800" loading="lazy"></a>
     <figcaption><b>儀表板</b>完成率、快到期的、各清單和標籤各有幾張。年底還有「年度回顧」看這一年做了什麼。</figcaption></figure>
 </div>
-<figure class="wide"><a href="setup/phone.webp" target="_blank" rel="noopener"><img src="setup/phone.webp" alt="手機畫面：首頁和雙層模式" width="1000" height="830" loading="lazy" style="max-width: 560px; margin: 0 auto; border-bottom: 0"></a>
+<div class="shots">
+  <figure><a href="setup/members.webp" target="_blank" rel="noopener"><img src="setup/members.webp" alt="共用與成員視窗：成員列表、邀請連結、你在共用專案裡的名字" width="760" height="943" loading="lazy"></a>
+    <figcaption><b>和同事共用</b>把看板轉成共用專案，傳一條連結給同事就能一起編輯、互相指派卡片（第 10 步）。</figcaption></figure>
+  <figure><a href="setup/company.webp" target="_blank" rel="noopener"><img src="setup/company.webp" alt="公司行事曆分頁：整個月的月曆，上面有公司的會議和自己有日期的卡片" width="1280" height="800" loading="lazy"></a>
+    <figcaption><b>公司行事曆</b>用 iPhone 把公司的行程帶進來，和你的卡片排在同一個月曆上（第 11 步）。</figcaption></figure>
+</div>
+<figure class="wide"><a href="setup/phone.webp" target="_blank" rel="noopener"><img src="setup/phone.webp" alt="手機畫面：首頁和公司行事曆" width="960" height="785" loading="lazy" style="max-width: 560px; margin: 0 auto; border-bottom: 0"></a>
   <figcaption><b>手機上也能用</b>加到主畫面就像一般 App。手機、iPad、電腦登入同一個帳號，改了馬上同步。可以選深色或淺色，背景和顏色也能自己換。</figcaption></figure>
 
 <div class="card">
@@ -168,9 +181,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
     <li><a href="#s7">7. 把資料庫接到你的網站</a></li>
     <li><a href="#s8">8. 網站上線、註冊帳號</a></li>
     <li><a href="#s9">9. 裝到手機、iPad、電腦</a></li>
-    <li><a href="#s10">10.（選用）連接 Beamup</a></li>
-    <li><a href="#s11">11. 之後怎麼更新</a></li>
-    <li><a href="#s12">12.（進階）請 Claude 幫你改</a></li>
+    <li><a href="#s10">10.（選用）和同事共用看板</a></li>
+    <li><a href="#s11">11.（選用）上方的分頁：Folio、公司行事曆</a></li>
+    <li><a href="#s12">12.（選用）連接 Beamup</a></li>
+    <li><a href="#s13">13.（選用）卡片附件：連接 Grabit</a></li>
+    <li><a href="#s14">14. 之後怎麼更新</a></li>
+    <li><a href="#s15">15.（進階）請 Claude 幫你改</a></li>
     <li><a href="#help">卡住了怎麼辦</a></li>
   </ul>
 </div>
@@ -263,8 +279,21 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
 <div class="step"><div class="num">4</div><div class="body">
   <p><b>要和同事共用看板的話</b>（只有自己用可以跳過）：再按一次 <span class="btn">+ New query</span>，貼上下面這段，按 <span class="btn">Run</span>。</p>
   <div class="copy sql"><code id="sql-shared">讀取中…</code><button type="button" data-copy-from="prev">複製</button></div>
-  <p><small>這段來自 <code>supabase/shared.sql</code>，一定要在上面那段之後執行。之後在看板上方按「共用」就能邀請同事。</small></p>
+  <p><small>這段來自 <code>supabase/shared.sql</code>，一定要在上面那段之後執行。怎麼邀請同事見<a href="#s10">第 10 步</a>。</small></p>
 </div></div>
+<div class="card" id="sql-order">
+  <b>📋 總共有哪些 SQL、要照什麼順序跑？</b>
+  <p>Mothership 的資料庫設定分成幾段，<b>用到哪個功能才跑哪一段</b>，每一段都在 SQL Editor 按 <span class="btn">+ New query</span> 貼上、按 <span class="btn">Run</span>：</p>
+  <div class="table-wrap"><table class="ex">
+    <tr><th>順序・檔案</th><th>什麼時候要跑</th></tr>
+    <tr><td>1. <code>schema.sql</code></td><td><b>一定要</b>，而且要第一個跑（就是這一步）</td></tr>
+    <tr><td>2. <code>shared.sql</code></td><td>要和同事共用看板（這一步，用法見<a href="#s10">第 10 步</a>）</td></tr>
+    <tr><td>3. <code>company-calendar.sql</code></td><td>要用「公司行事曆」分頁（<a href="#s11">第 11 步</a>）</td></tr>
+    <tr><td>4. <code>inbox.sql</code></td><td>要連接 Beamup（<a href="#s12">第 12 步</a>）</td></tr>
+    <tr><td>5. <code>grabit.sql</code></td><td>要從 Grabit 掛附件到卡片（<a href="#s13">第 13 步</a>）</td></tr>
+  </table></div>
+  <p class="small">規則只有一條：<b><code>schema.sql</code> 一定要最先跑</b>，其他幾段都要在它之後，彼此之間沒有先後，也可以之後想用再補。每一段都<b>可以重複執行</b>，不會動到已經存好的資料，所以不確定有沒有跑過，再跑一次就對了。</p>
+</div>
 
 <!-- ============ 6 ============ -->
 <h2 id="s6"><span class="part-head">6. 設定登入 <span class="tag">約 2 分鐘</span></span></h2>
@@ -311,7 +340,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
   <div class="copy"><code>VITE_SUPABASE_ANON_KEY</code><button type="button" data-copy="VITE_SUPABASE_ANON_KEY">複製</button></div>
 </div></div>
 <div class="note see"><b>✅ 完成的樣子</b>Variables 分頁裡有兩行：<code>VITE_SUPABASE_URL</code> 和 <code>VITE_SUPABASE_ANON_KEY</code>。</div>
-<div class="note tip"><b>為什麼不直接改程式碼？</b>填在 Variables 裡，之後更新到原作者的新版時（第 11 步）不會被蓋掉，也不會跟新版衝突。</div>
+<div class="note tip"><b>為什麼不直接改程式碼？</b>填在 Variables 裡，之後更新到原作者的新版時（第 14 步）不會被蓋掉，也不會跟新版衝突。</div>
 
 <!-- ============ 8 ============ -->
 <h2 id="s8"><span class="part-head">8. 網站上線、註冊帳號 <span class="tag">約 5 分鐘</span></span></h2>
@@ -346,7 +375,68 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
 <div class="note tip"><b>忘記密碼？</b>在登入畫面選「Email 連結」，收信點連結就能登入（第 6 步的網址要設定正確）。注意：連結只會登入<b>打開那封信的瀏覽器</b>。iPhone／iPad 的信件連結會在 Safari 打開，主畫面的圖示還是登出的狀態，所以這招請在 Safari 分頁裡用。</div>
 
 <!-- ============ 10 ============ -->
-<h2 id="s10"><span class="part-head">10. 連接 Beamup <span class="tag opt">選用</span></span></h2>
+<h2 id="s10"><span class="part-head">10. 和同事共用看板 <span class="tag opt">選用</span></span></h2>
+<p>同一個 Mothership 網址上註冊的人，可以把某個看板轉成「<b>共用專案</b>」，一起編輯、互相指派卡片。你其他的看板還是只有自己看得到。</p>
+<div class="note warn"><b>先確定第 5 步的 <code>shared.sql</code> 跑過了</b>沒跑的話，按「共用」會出現「資料庫還沒啟用共用專案」。同事要用<b>你的網址</b>註冊帳號，各自架一份的人彼此看不到。</div>
+<div class="step"><div class="num">1</div><div class="body"><p>打開要共用的看板，按上方的 <span class="btn">共用</span> › <span class="btn">轉成共用專案</span>。轉好之後，這個按鈕會變成 <span class="btn">成員</span>。</p></div></div>
+<div class="step"><div class="num">2</div><div class="body">
+  <p>在「<b>邀請成員</b>」選角色（<b>成員</b>可以編輯，<b>檢視者</b>只能看）和有效期限，按 <span class="btn">產生連結</span>，複製後用 LINE、Teams 或 Email 傳給同事。</p>
+  <figure class="phone-shot" style="max-width: 420px"><a href="setup/members.webp" target="_blank" rel="noopener"><img src="setup/members.webp" alt="共用與成員視窗：我是擁有者，Amy 是成員；下面是邀請成員、你在共用專案裡的名字、離開或刪除" width="760" height="943" loading="lazy"></a>
+    <figcaption>「共用與成員」視窗：看得到誰在專案裡、改角色、產生邀請連結。</figcaption></figure>
+</div></div>
+<div class="step"><div class="num">3</div><div class="body"><p>同事打開連結、登入（沒有帳號就註冊）後就會自動加入。之後直接登入就看得到這個看板，不用再點連結。</p></div></div>
+<div class="step"><div class="num">4</div><div class="body"><p>打開卡片，在「<b>成員</b>」指派給同事。被指派的人：</p>
+  <ul>
+    <li>首頁會出現「<b>指派給我</b>」，新指派的卡片有紅點，雙層模式的按鈕上也會顯示數字。</li>
+    <li>卡片會自己出現在雙層模式上方的「<b>待辦</b>」；開始日一到，移到「<b>進行中</b>」。</li>
+    <li>有連接行事曆的話，指派給自己的卡片也會寫進自己的行事曆。</li>
+  </ul></div></div>
+<div class="note see"><b>✅ 完成的樣子</b>看板名稱前面多一個雙人圖示，同事那邊的首頁也看得到這個看板。看板上方篩選列按 <span class="btn">指派給我</span>，只顯示指派給你的卡片。</div>
+<div class="note tip"><b>你在共用專案裡的名字</b>同事看到的是你在「設定 › 成員與共用」填的名字和顏色，不會看到你的 Email。</div>
+<div class="note stop"><b>🔑 邀請連結只顯示一次</b>拿到連結的人都能加入，只傳給要邀請的人；用不到了在同一個視窗按「撤銷」。只剩你一個人的共用專案，可以轉回個人看板。</div>
+
+<!-- ============ 11 ============ -->
+<h2 id="s11"><span class="part-head">11. 上方的分頁：Folio、公司行事曆 <span class="tag opt">選用</span></span></h2>
+<p>Mothership 最上面除了「看板」「雙層模式」，還可以多兩個按鈕，一鍵切換過去。開關都在 <span class="btn">設定</span> › 「<b>上方的分頁</b>」，只影響你自己。</p>
+<figure class="phone-shot" style="max-width: 360px"><a href="setup/settings.webp" target="_blank" rel="noopener"><img src="setup/settings.webp" alt="Mothership 設定：我與同事、外觀、上方的分頁（排列與顯示、Folio 筆記、公司行事曆）" width="540" height="1080" loading="lazy"></a>
+  <figcaption>新的設定頁：「上方的分頁」在「外觀」下面，「和其他 App 連動」再往下。</figcaption></figure>
+<h3 id="s11-folio">11-1 Folio 筆記</h3>
+<p>Folio 是同一位作者的筆記 App（可以用 Apple Pencil 手寫）。打開後，不用離開 Mothership 就能寫筆記。</p>
+<div class="step"><div class="num">1</div><div class="body"><p>先有一份自己的 Folio（照 Folio 的架設教學做，網址像 <code>https://folio.你的子網域.workers.dev</code>）。</p></div></div>
+<div class="step"><div class="num">2</div><div class="body"><p>Mothership › <span class="btn">設定</span> › <span class="btn">Folio 筆記</span>：打開「在上方顯示 Folio 分頁」，貼上你的 Folio 網址，按 <span class="btn">儲存網址</span>。</p></div></div>
+<div class="step"><div class="num">3</div><div class="body"><p>上方多了 <span class="btn">Folio</span> 按鈕，按下去就在 Mothership 裡面打開你的 Folio。第一次要在分頁裡再輸入一次 Folio 的同步密碼。</p>
+  <figure class="wide"><a href="setup/folio-tab.webp" target="_blank" rel="noopener"><img src="setup/folio-tab.webp" alt="Mothership 上方的 Folio 分頁：整頁顯示 Folio 筆記" width="1280" height="800" loading="lazy"></a>
+    <figcaption>Folio 分頁。右上角的小按鈕可以重新載入，或在新視窗開啟（用 Apple Pencil 寫字時比較順）。</figcaption></figure>
+</div></div>
+<h3 id="s11-company">11-2 公司行事曆</h3>
+<p>適合公司行事曆在公司網路裡面（例如要 VPN 的 Exchange），Mothership 連不進去、但 <b>iPhone 看得到</b>的情況。iPhone 用「捷徑」每天把接下來的行程送過來，上方「<b>公司行事曆</b>」分頁用整個月的月曆顯示，你自己有日期的卡片也會排在上面。只會顯示，不會改到公司的行事曆。</p>
+<figure class="wide"><a href="setup/company.webp" target="_blank" rel="noopener"><img src="setup/company.webp" alt="公司行事曆分頁：2026 年 12 月的月曆，有週會、設計審查等公司行程，虛線框是自己的卡片" width="1280" height="800" loading="lazy"></a>
+  <figcaption>實線是公司的行程，虛線框是你有日期的卡片。右上角可以切換要不要顯示卡片，也可以改顏色。</figcaption></figure>
+<div class="note warn"><b>自己架的 Mothership 要先做一個新的捷徑檔</b>倉庫裡附的捷徑檔（<code>public/company-calendar-signed.shortcut</code>）裡面寫的是<b>原作者的</b> Supabase 網址，裝了也送不到你的資料庫。iPhone 只肯安裝簽過名的捷徑，簽名需要一台登入 iCloud 的 <b>Mac</b>：請 Claude 幫你做（第 15 步），跟它說「幫我照 DEPLOY.md 用我的 Supabase 重新產生公司行事曆捷徑，告訴我在 Mac 上要打的指令」，簽好的檔案推上去後再往下做。</div>
+<div class="step"><div class="num">1</div><div class="body">
+  <p>Supabase › <span class="btn">SQL Editor</span> › <span class="btn">+ New query</span>，貼上這段、按 <span class="btn">Run</span>：</p>
+  <div class="copy sql"><code id="sql-company">讀取中…</code><button type="button" data-copy-from="prev">複製</button></div>
+</div></div>
+<div class="step"><div class="num">2</div><div class="body"><p>在<b>電腦</b>上打開 Mothership › <span class="btn">設定</span> › <span class="btn">公司行事曆</span>：打開「在上方顯示公司行事曆分頁」，按 <span class="btn">開始設定</span>。</p></div></div>
+<div class="step"><div class="num">3</div><div class="body">
+  <p>頁面上會有一個 <b>QR code</b>。用 <b>iPhone 的相機</b>掃它，會在手機上打開同一頁（用同一個帳號登入），接著照頁面上的步驟做：</p>
+  <ol class="do">
+    <li>按 <span class="btn">複製</span> 複製連接碼。</li>
+    <li>按 <span class="btn">安裝捷徑</span> → 選「允許」或「打開」→ 按 <span class="btn">加入捷徑</span> → 問連接碼時，長按輸入欄選「貼上」。</li>
+    <li>打開「捷徑」App，點一下「<b>公司行事曆</b>」試跑；問能不能讀行事曆、連網路，都按「允許」。</li>
+    <li>回到 Mothership 的設定頁按 <span class="btn">重新整理</span>，<b>勾選哪幾個是公司的行事曆</b>，再回 iPhone 點一次捷徑。</li>
+    <li>讓它每天自己跑：捷徑 App 下方「<b>自動化</b>」→ <span class="btn">＋</span> →「特定時間」→ 07:00、每天、立即執行 → 選「公司行事曆」。</li>
+  </ol>
+  <figure class="phone-shot" style="max-width: 360px"><a href="setup/company-setup.webp" target="_blank" rel="noopener"><img src="setup/company-setup.webp" alt="公司行事曆設定頁：QR code、連接碼、安裝捷徑按鈕和第 1 到第 3 步的說明" width="540" height="1080" loading="lazy"></a>
+    <figcaption>設定頁上的 QR code 和連接碼。</figcaption></figure>
+</div></div>
+<div class="note see"><b>✅ 完成的樣子</b>上方多了 <span class="btn">公司行事曆</span>，打開看得到這個月公司的行程，右上角寫著「iPhone 幾分鐘前送來」。</div>
+<div class="note tip"><b>送過來的只有標題、時間和地點</b>沒勾選的行事曆只會記得名字，內容不會存。每個人用自己的連接碼，只看得到自己手機送來的行程。請先確認符合公司的資料規定。</div>
+<h3 id="s11-tabs">11-3 調整上方按鈕的順序</h3>
+<p><span class="btn">設定</span> › <span class="btn">排列與顯示</span>：用箭頭調整上方按鈕（看板、雙層模式、Folio、公司行事曆）和看板裡「看板／表格／行事曆…」的順序，把用不到的關掉。</p>
+
+<!-- ============ 12 ============ -->
+<h2 id="s12"><span class="part-head">12. 連接 Beamup <span class="tag opt">選用</span></span></h2>
 <p><b>Beamup</b> 是一個快速記事的小 App：在手機上隨手打一句待辦或行程，就會直接變成 Mothership 的卡片。Beamup 的資料存在你自己的手機裡，所以<b>直接用原作者的 Beamup 網址就好，不用另外架</b>。</p>
 <div class="shots phones">
   <figure><a href="setup/beamup-3-capture.webp" target="_blank" rel="noopener"><img src="setup/beamup-3-capture.webp" alt="Beamup：在輸入框打「週五前交期末報告 #學校」，選待辦" width="540" height="846" loading="lazy"></a>
@@ -359,7 +449,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
   <p>回到 Supabase 的 <span class="btn">SQL Editor</span> › <span class="btn">+ New query</span>，把下面這段貼上、按 <span class="btn">Run</span>（一樣可能跳警告，按 <span class="btn">Run this query</span>）：</p>
   <div class="copy sql"><code id="sql-inbox">讀取中…</code><button type="button" data-copy-from="prev">複製</button></div>
 </div></div>
-<div class="step"><div class="num">2</div><div class="body"><p>打開你的 Mothership › 右上角 <span class="btn">設定</span> › <span class="btn">Beamup</span> › <span class="btn">產生連接碼</span> › <span class="btn">複製連接碼</span>。</p>
+<div class="step"><div class="num">2</div><div class="body"><p>打開你的 Mothership › 右上角 <span class="btn">設定</span> › 「和其他 App 連動」› <span class="btn">Beamup</span> › <span class="btn">產生連接碼</span> › <span class="btn">複製連接碼</span>。</p>
   <figure class="phone-shot"><a href="setup/beamup-1-code.webp" target="_blank" rel="noopener"><img src="setup/beamup-1-code.webp" alt="Mothership 設定裡的 Beamup 頁面：一串 pm1. 開頭的連接碼和「複製連接碼」按鈕" width="540" height="505" loading="lazy"></a>
     <figcaption>連接碼是一長串 <code>pm1.</code> 開頭的字。</figcaption></figure>
 </div></div>
@@ -372,20 +462,43 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
 </div></div>
 <div class="note see"><b>✅ 完成的樣子</b>在 Beamup 打一個待辦送出，幾秒內出現在 Mothership 雙層模式上方的「待辦」清單，卡片上有綠色的 Beamup 標記。</div>
 <div class="note stop"><b>🔑 連接碼不要給別人</b>拿到連接碼的人可以送東西進你的看板。不小心外流就到 Mothership 的 設定 › Beamup 按「換一組」。</div>
-<div class="note tip"><b>行事曆同步（Google／Outlook／iCloud）</b>這個比較進階，需要額外設定 GitHub 和 Supabase 的金鑰。想要的話，照倉庫裡的 <code>DEPLOY.md</code>「連接行事曆」做，或請 Claude 帶你做（第 12 步）。</div>
+<div class="note tip"><b>行事曆同步（Google／Outlook／iCloud）</b>這個比較進階，需要額外設定 GitHub 和 Supabase 的金鑰。想要的話，照倉庫裡的 <code>DEPLOY.md</code>「連接行事曆」做，或請 Claude 帶你做（第 15 步）。</div>
 
-<!-- ============ 11 ============ -->
-<h2 id="s11"><span class="part-head">11. 之後怎麼更新到新版 <span class="tag">約 2 分鐘</span></span></h2>
+<!-- ============ 13 ============ -->
+<h2 id="s13"><span class="part-head">13. 卡片附件：連接 Grabit <span class="tag opt">選用</span></span></h2>
+<p><b>Grabit</b> 會把 LINE 群組裡收到的檔案自動存起來。連接之後，卡片可以直接掛上這些檔案當附件，點一下就打開原檔。檔案還是放在 Grabit，Mothership 只記住是哪一個檔案。</p>
+<div class="note warn"><b>要先有一個 Grabit</b>你自己架的，或公司同事架好、把你加成成員的都可以。你在 Grabit 看得到哪些群組，在 Mothership 就只能選那些群組的檔案。</div>
+<div class="step"><div class="num">1</div><div class="body">
+  <p>Supabase › <span class="btn">SQL Editor</span> › <span class="btn">+ New query</span>，貼上這段、按 <span class="btn">Run</span>：</p>
+  <div class="copy sql"><code id="sql-grabit">讀取中…</code><button type="button" data-copy-from="prev">複製</button></div>
+</div></div>
+<div class="step"><div class="num">2</div><div class="body"><p>打開 <b>Grabit</b> › <span class="btn">個人設定</span> › 「<b>外部連線金鑰（Mothership）</b>」，按 <span class="btn">產生新金鑰</span>，複製那串 <code>gbt_</code> 開頭的金鑰。<small>（金鑰只會顯示這一次。）</small></p></div></div>
+<div class="step"><div class="num">3</div><div class="body">
+  <p>回到 Mothership › <span class="btn">設定</span> › 「和其他 App 連動」› <span class="btn">Grabit</span>：貼上 <b>Grabit 網址</b>和<b>金鑰</b>，按 <span class="btn">連接</span>。</p>
+  <figure class="phone-shot" style="max-width: 360px"><a href="setup/grabit-settings.webp" target="_blank" rel="noopener"><img src="setup/grabit-settings.webp" alt="Mothership 設定的 Grabit 頁：已連接 me@example.com，有中斷連接按鈕" width="540" height="675" loading="lazy"></a>
+    <figcaption>看到綠色的「已連接」就好了。</figcaption></figure>
+</div></div>
+<div class="step"><div class="num">4</div><div class="body">
+  <p>打開一張卡片，在「<b>附件</b>」按 <span class="btn">從 Grabit 選取</span>，搜尋或選群組，勾選檔案後按 <span class="btn">關聯所選檔案</span>。</p>
+  <figure class="phone-shot" style="max-width: 460px"><a href="setup/grabit-pick.webp" target="_blank" rel="noopener"><img src="setup/grabit-pick.webp" alt="從 Grabit 選取檔案的視窗：搜尋框、群組選單和檔案清單" width="760" height="679" loading="lazy"></a>
+    <figcaption>已經掛上的檔案會顯示「已關聯」。</figcaption></figure>
+</div></div>
+<div class="note see"><b>✅ 完成的樣子</b>卡片的「附件」列出檔案名稱，點一下會在新分頁打開（連結 5 分鐘內有效）。</div>
+<div class="note tip"><b>共用專案裡誰打得開？</b>掛上去的附件，<b>看得到這張卡片的人都能開</b>，不需要 Grabit 帳號，但只限那一個檔案。附件從卡片拿掉、掛的人被移出 Grabit，或在 Grabit「個人設定 › 分享出去的附件」撤銷之後，就打不開了。</div>
+<div class="note stop"><b>🔑 金鑰跟密碼一樣</b>金鑰只存在你自己的帳號，同事讀不到。外流的話到 Grabit 撤銷，再產生一組新的貼回 Mothership。</div>
+
+<!-- ============ 14 ============ -->
+<h2 id="s14"><span class="part-head">14. 之後怎麼更新到新版 <span class="tag">約 2 分鐘</span></span></h2>
 <p>原作者之後加了新功能，你的 Mothership <b>不會自動跟著更新</b>（因為是你自己的一份）。想更新的時候：</p>
 <div class="step"><div class="num">1</div><div class="body"><p>登入 GitHub，打開你自己的倉庫 <a data-href="https://github.com/{u}/program_manager" target="_blank" rel="noopener"><code>github.com/<span data-u>你的使用者名稱</span>/program_manager</code></a>。</p></div></div>
 <div class="step"><div class="num">2</div><div class="body"><p>如果有新版，會看到一行「This branch is X commits behind…」。按旁邊的 <span class="btn">Sync fork</span>，再按綠色的 <span class="btn">Update branch</span>。</p></div></div>
 <div class="step"><div class="num">3</div><div class="body"><p>GitHub 會在 1～3 分鐘內自動重新部署（Actions 分頁會出現新的一筆，等它變綠色勾勾）。之後把手機上的 Mothership 完全關掉再打開，就是新版了。右上角 設定 › 最下面會顯示版本時間。</p></div></div>
-<div class="step"><div class="num">4</div><div class="body"><p>保險起見，每次更新後把第 5 步的 SQL <b>再跑一次</b>（用了 Beamup 的話，第 10 步的也跑一次）。這些 SQL 可以重複執行，不會動到你的資料；新版如果改了資料庫規則，這樣就會補上。</p></div></div>
+<div class="step"><div class="num">4</div><div class="body"><p>保險起見，每次更新後把<b>你跑過的每一段 SQL 再跑一次</b>（<a href="#sql-order">第 5 步的表格</a>，一樣先跑 <code>schema.sql</code>）。這些 SQL 可以重複執行，不會動到你的資料；新版如果改了資料庫規則，這樣就會補上。</p></div></div>
 <div class="note tip"><b>你的資料不會受影響</b>更新的只是 App 本身，看板資料存在你的 Supabase 裡，不會被覆蓋。</div>
 <div class="note warn"><b>Supabase 免費專案太久沒用會暫停</b>如果大約一週都沒有人打開你的 Mothership，Supabase 會把專案暫停並寄信通知你。到 Supabase 後台按 <span class="btn">Restore</span> 就會恢復，資料都還在。平常有在用就不會發生。</div>
 
-<!-- ============ 12 ============ -->
-<h2 id="s12"><span class="part-head">12. 請 Claude 幫你改功能 <span class="tag opt">進階・選用</span></span></h2>
+<!-- ============ 15 ============ -->
+<h2 id="s15"><span class="part-head">15. 請 Claude 幫你改功能 <span class="tag opt">進階・選用</span></span></h2>
 <p>想多一個功能、換個顏色？直接用中文跟 Claude 說，它會幫你改好<b>你自己的那一份</b>：</p>
 <div class="step"><div class="num">1</div><div class="body"><p>打開 <a href="https://claude.ai/code" target="_blank" rel="noopener">claude.ai/code</a>，登入 Claude 帳號（需要付費方案）。</p></div></div>
 <div class="step"><div class="num">2</div><div class="body"><p>照畫面指示連接 GitHub，選你自己的 <code><span data-u>你的使用者名稱</span>/program_manager</code> 倉庫。</p></div></div>
@@ -394,7 +507,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
   <div class="copy"><code class="prompt">我想在 Mothership 的卡片上多一個「地點」欄位，打開卡片可以填，卡片上會顯示一個小地標圖示。改好之後幫我推上去，讓網站自動部署。</code><button type="button" data-copy-from="prev">複製</button></div>
 </div></div>
 <div class="step"><div class="num">4</div><div class="body"><p>Claude 改好、推上 GitHub 後，網站會自動部署。重開 Mothership 就能看到。</p></div></div>
-<div class="note warn"><b>改之前先備份</b>在 Mothership 的 設定 › 備份與搬家，匯出一份備份檔。萬一改壞了，資料還在。<br>注意：改過程式之後，第 11 步的「Sync fork」可能會出現衝突。這時可以請 Claude 幫你更新。</div>
+<div class="note warn"><b>改之前先備份</b>在 Mothership 的 設定 › 備份與搬家，匯出一份備份檔。萬一改壞了，資料還在。<br>注意：改過程式之後，第 14 步的「Sync fork」可能會出現衝突。這時可以請 Claude 幫你更新。</div>
 
 <!-- ============ help ============ -->
 <h2 id="help">卡住了怎麼辦</h2>
@@ -427,7 +540,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
     <li><b>是不是同一個帳號</b>：到 Supabase 的 <span class="btn">Authentication</span> › <span class="btn">Users</span>。如果有兩個以上的 Email，代表你在不同裝置註冊了不同帳號。每台都登出（右上角 <span class="btn">登出</span>），再用同一組 Email 登入。</li>
     <li><b>是不是同一個網址</b>：兩邊的網址都要是 <code data-tpl="https://{u}.github.io/program_manager/">https://你的使用者名稱.github.io/program_manager/</code>。打開成原作者的網址（<code>antony910911.github.io</code>）的話，你的帳號在那邊不存在，會一直說 Email 或密碼不對。</li>
     <li><b>要切換回去才更新</b>：另一台要把 App 切到背景再切回來（或重新整理）才看到新卡片，代表「即時更新」沒有打開。回到第 5 步把 SQL 再跑一次，看到 Success 後兩邊都重新整理。</li>
-    <li><b>Supabase 專案被暫停</b>：大約一週沒用，免費專案會暫停（見第 11 步）。到 Supabase 後台按 <span class="btn">Restore</span>。</li>
+    <li><b>Supabase 專案被暫停</b>：大約一週沒用，免費專案會暫停（見第 14 步）。到 Supabase 後台按 <span class="btn">Restore</span>。</li>
     <li><b>手機上是舊版</b>：把 App 從背景完全關掉再打開，兩邊 設定 › 最下面的版本時間要一樣。</li>
   </ol>
   <p>都檢查過還是不行：在兩台裝置打開 設定 › <span class="btn">同步紀錄</span>，按 <span class="btn">複製全部</span>，連同下面的範本一起丟給 Claude。</p></div>
@@ -443,7 +556,27 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
 </details>
 <details>
   <summary>出現「permission denied for table …」（例如 Beamup 頁面的「讀不到連接設定」）</summary>
-  <div><p>新的 Supabase 專案不會自動開放資料表給登入的使用者。把第 5 步的 SQL 再跑一次（用了 Beamup 的話，第 10 步的也再跑一次），新版的 SQL 已經包含開放權限的設定。跑完後重新整理 Mothership。</p></div>
+  <div><p>新的 Supabase 專案不會自動開放資料表給登入的使用者。把<a href="#sql-order">第 5 步表格</a>裡你跑過的 SQL 都再跑一次，新版的 SQL 已經包含開放權限的設定。跑完後重新整理 Mothership。</p></div>
+</details>
+<details>
+  <summary>按「共用」出現「資料庫還沒啟用共用專案」</summary>
+  <div><p>第 5 步的 <code>shared.sql</code> 還沒跑。到 SQL Editor 跑一次，重新整理 Mothership 再試。</p></div>
+</details>
+<details>
+  <summary>同事打開邀請連結，卻說連結無效或看不到看板</summary>
+  <div><p>確認：連結還在有效期限內、沒有被撤銷；同事打開的是<b>你的</b>網址，並且用那個網址註冊／登入。過期的話在「共用與成員」重新產生一條。</p></div>
+</details>
+<details>
+  <summary>公司行事曆或 Grabit 設定頁寫「還差一步：到 Supabase 的 SQL Editor 執行…」</summary>
+  <div><p>照它寫的檔案名稱跑那段 SQL（公司行事曆是 <code>company-calendar.sql</code>，Grabit 是 <code>grabit.sql</code>，都在第 11、13 步可以直接複製），跑完重新打開那一頁。</p></div>
+</details>
+<details>
+  <summary>公司行事曆的捷徑跑完，Mothership 還是空的</summary>
+  <div><p>依序檢查：設定頁的第 3 步有沒有<b>勾選公司的行事曆</b>（勾完要再跑一次捷徑）；捷徑問連接碼時有沒有貼對（在設定頁按「換一組連接碼」後，捷徑要刪掉重新加入）；你自己架的 Mothership 有沒有換成<a href="#s11-company">用你的 Supabase 簽過名的捷徑檔</a>。</p></div>
+</details>
+<details>
+  <summary>連接 Grabit 時說金鑰不對，或附件打不開</summary>
+  <div><p>金鑰要是 <code>gbt_</code> 開頭、從 Grabit「個人設定 › 外部連線金鑰」產生的那串，前後不要多空白；Grabit 網址整串貼上（像 <code>https://grabit.xxx.workers.dev</code>）。附件打不開的話，可能是掛的人已經沒有那個群組的權限，或分享被撤銷了，請掛的人重新掛一次。</p></div>
 </details>
 <details>
   <summary>Supabase 的 Users 裡看不到我註冊的帳號</summary>
@@ -469,7 +602,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
   <b>最後檢查一下 ✔</b>
   <ul class="check">
     <li>GitHub 上有 <code><span data-u>你的使用者名稱</span>/program_manager</code>，Actions 有綠色勾勾</li>
-    <li>Supabase 專案的 SQL 跑過，看到 Success</li>
+    <li>Supabase 專案的 SQL 跑過，看到 Success（要用的功能，<a href="#sql-order">第 5 步表格</a>裡對應的那幾段也都跑了）</li>
     <li>GitHub 的 Variables 裡有 <code>VITE_SUPABASE_URL</code> 和 <code>VITE_SUPABASE_ANON_KEY</code></li>
     <li>Supabase 的 Authentication › Users 看得到你的 Email</li>
     <li>手機主畫面有 Mothership 圖示，登入後新增的卡片在電腦上也看得到</li>
@@ -516,6 +649,8 @@ async function loadSql(id, path) {
 loadSql('sql-schema', 'supabase/schema.sql');
 loadSql('sql-inbox', 'supabase/inbox.sql');
 loadSql('sql-shared', 'supabase/shared.sql');
+loadSql('sql-company', 'supabase/company-calendar.sql');
+loadSql('sql-grabit', 'supabase/grabit.sql');
 
 // 複製按鈕
 for (const b of document.querySelectorAll('.copy button')) {
